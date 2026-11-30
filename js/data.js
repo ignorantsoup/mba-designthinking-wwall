@@ -140,10 +140,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Singapore life",
       motif: "hdb",
       coverColor: COLOURS.pink,
-      image: "",
+      image: "assets/photos/photo-hdb.jpg",
       youtubeId: "",
       whyItMatters: "What we sell abroad vs what we walk past daily.",
       friendFrom: null,
+      goAreas: [{ id: "corridor", label: "HDB corridors" }, { id: "void-deck", label: "Void deck chats" }, { id: "postcard", label: "Postcard spots vs real" }, { id: "neighbour", label: "Neighbourhood walks" }],
     },
     {
       id: "hawker-tuesday",
@@ -155,10 +156,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Hidden makan",
       motif: "noodle",
       coverColor: COLOURS.coral,
-      image: "",
+      image: "assets/photos/photo-hawker.jpg",
       youtubeId: "",
       whyItMatters: "Same stall, two totally different stories.",
       friendFrom: "Aisha",
+      goAreas: [{ id: "lunch-queue", label: "Tuesday lunch queue" }, { id: "hidden-stall", label: "Hidden stall corners" }, { id: "kopi", label: "Kopi after makan" }, { id: "mall-vs-hawker", label: "Mall vs hawker" }],
     },
     {
       id: "six-pm-bus",
@@ -170,10 +172,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Singapore life",
       motif: "bus",
       coverColor: COLOURS.sun,
-      image: "",
+      image: "assets/photos/photo-bus.jpg",
       youtubeId: "",
       whyItMatters: "The quiet choreography of going home.",
       friendFrom: null,
+      goAreas: [{ id: "bus-stop", label: "6 pm bus stops" }, { id: "transfer", label: "Interchange transfers" }, { id: "homebound", label: "Homebound routes" }, { id: "evening-light", label: "Evening light" }],
     },
     {
       id: "ndp-reunion",
@@ -185,10 +188,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Heritage",
       motif: "masks",
       coverColor: COLOURS.lilac,
-      image: "",
+      image: "assets/photos/photo-esplanade.jpg",
       youtubeId: "",
       whyItMatters: "Two kinds of pride, one sticky August heat.",
       friendFrom: null,
+      goAreas: [{ id: "parade", label: "Parade grounds" }, { id: "family", label: "Family reunion spots" }, { id: "bayfront", label: "Bayfront walk" }, { id: "after-show", label: "After-show makan" }],
     },
     {
       id: "garden-city-walk",
@@ -200,10 +204,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Singapore life",
       motif: "hdb",
       coverColor: COLOURS.mint,
-      image: "",
+      image: "assets/photos/photo-hdb.jpg",
       youtubeId: "",
       whyItMatters: "Green is everywhere — until you stop noticing.",
       friendFrom: null,
+      goAreas: [{ id: "park-connector", label: "Park connectors" }, { id: "shade-trees", label: "Shade tree stretches" }, { id: "overlooked-green", label: "Overlooked green" }, { id: "morning-jog", label: "Morning jog paths" }],
     },
     {
       id: "tokyo-transfer",
@@ -215,10 +220,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Careers overseas",
       motif: "plane",
       coverColor: COLOURS.sky,
-      image: "",
+      image: "assets/photos/photo-selfie-cafe.jpg",
       youtubeId: "",
       whyItMatters: "The job looked perfect. The homesick part didn't.",
       friendFrom: null,
+      goAreas: [{ id: "airport", label: "Changi send-offs" }, { id: "kopi-miss", label: "Kopi you’ll miss" }, { id: "career-talk", label: "Career chat corners" }, { id: "homesick", label: "Homesick hangouts" }],
     },
     {
       id: "berlin-midnight",
@@ -230,10 +236,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Careers overseas",
       motif: "plane",
       coverColor: COLOURS.lilac,
-      image: "",
+      image: "assets/photos/photo-selfie-cafe.jpg",
       youtubeId: "",
       whyItMatters: "Time zones don't care about your group chat.",
       friendFrom: null,
+      goAreas: [{ id: "time-zones", label: "Late-night calls" }, { id: "tampines", label: "Tampines daytime" }, { id: "expat-cafes", label: "Expat café vibes" }, { id: "group-chat", label: "Group chat meetups" }],
     },
     {
       id: "auntie-mrt",
@@ -245,10 +252,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Everyday heroes",
       motif: "hero",
       coverColor: COLOURS.sun,
-      image: "",
+      image: "assets/photos/photo-bus.jpg",
       youtubeId: "",
       whyItMatters: "The city looks polished because someone stayed late.",
       friendFrom: null,
+      goAreas: [{ id: "mrt-nights", label: "Late MRT platforms" }, { id: "cleaners", label: "Behind-the-scenes paths" }, { id: "shift-change", label: "Shift-change corners" }, { id: "quiet-heroes", label: "Quiet hero spots" }],
     },
     {
       id: "fishball-queue",
@@ -260,10 +268,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Hidden makan",
       motif: "noodle",
       coverColor: COLOURS.coral,
-      image: "",
+      image: "assets/photos/photo-hawker.jpg",
       youtubeId: "",
       whyItMatters: "Thirty years of broth, zero Instagram filters.",
       friendFrom: null,
+      goAreas: [{ id: "albert", label: "Albert Centre queue" }, { id: "broth", label: "Broth counter" }, { id: "uncle-lim", label: "Uncle Lim’s table" }, { id: "after-queue", label: "After-queue stroll" }],
     },
     {
       id: "fort-canning-box",
@@ -275,10 +284,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Heritage",
       motif: "shophouse",
       coverColor: COLOURS.mint,
-      image: "",
+      image: "assets/photos/photo-fort.jpg",
       youtubeId: "",
       whyItMatters: "War history sitting under a park you jog through.",
       friendFrom: null,
+      goAreas: [{ id: "battle-box", label: "Battle Box entrance" }, { id: "fort-hill", label: "Fort Canning hill" }, { id: "spice-garden", label: "Spice garden edge" }, { id: "history-walk", label: "History walk stops" }],
     },
     {
       id: "esplanade-cenotaph",
@@ -290,10 +300,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Heritage",
       motif: "shophouse",
       coverColor: COLOURS.sky,
-      image: "",
+      image: "assets/photos/photo-esplanade.jpg",
       youtubeId: "",
       whyItMatters: "A quiet stone between selfie spots.",
       friendFrom: null,
+      goAreas: [{ id: "cenotaph", label: "Cenotaph pause" }, { id: "esplanade", label: "Esplanade Park" }, { id: "bay-edge", label: "Bay edge walk" }, { id: "quiet-stone", label: "Quiet stone reading" }],
     },
     {
       id: "arts-house-night",
@@ -305,10 +316,11 @@ window.WonderwallData = (function () {
       becauseLabel: "Arts and culture",
       motif: "masks",
       coverColor: COLOURS.lilac,
-      image: "",
+      image: "assets/photos/photo-esplanade.jpg",
       youtubeId: "",
       whyItMatters: "Culture isn't only for tourism boards.",
       friendFrom: null,
+      goAreas: [{ id: "arts-house", label: "Arts House foyer" }, { id: "after-dark", label: "After-dark shows" }, { id: "riverfront", label: "Riverfront after" }, { id: "indie-stage", label: "Indie stage nights" }],
     },
   ];
 
@@ -864,7 +876,7 @@ window.WonderwallData = (function () {
       lat: 1.3009,
       lng: 103.854,
       preferredBy: ["makan-explorer"],
-      image: "",
+      image: "assets/photos/photo-hawker.jpg",
     },
     {
       id: "ojeje-raffles",
@@ -876,7 +888,7 @@ window.WonderwallData = (function () {
       lat: 1.2937,
       lng: 103.853,
       preferredBy: ["makan-explorer"],
-      image: "",
+      image: "assets/photos/photo-hawker.jpg",
     },
     {
       id: "civilian-war-memorial",
@@ -888,7 +900,7 @@ window.WonderwallData = (function () {
       lat: 1.2917,
       lng: 103.8564,
       preferredBy: ["heritage-fan"],
-      image: "",
+      image: "assets/photos/photo-esplanade.jpg",
     },
     {
       id: "cenotaph-esplanade",
@@ -900,7 +912,7 @@ window.WonderwallData = (function () {
       lat: 1.2899,
       lng: 103.8553,
       preferredBy: ["heritage-fan"],
-      image: "",
+      image: "assets/photos/photo-esplanade.jpg",
     },
     {
       id: "lim-bo-seng",
@@ -912,7 +924,7 @@ window.WonderwallData = (function () {
       lat: 1.2896,
       lng: 103.8546,
       preferredBy: ["heritage-fan"],
-      image: "",
+      image: "assets/photos/photo-hdb.jpg",
     },
     {
       id: "battle-box",
@@ -924,7 +936,7 @@ window.WonderwallData = (function () {
       lat: 1.2943,
       lng: 103.845,
       preferredBy: ["heritage-fan", "career-curious"],
-      image: "",
+      image: "assets/photos/photo-fort.jpg",
     },
   ];
 
@@ -1134,40 +1146,85 @@ window.WonderwallData = (function () {
 
   const BADGES = [
     {
-      id: "first-save",
-      title: "Bookmark brain",
-      desc: "Save your first story or place",
-      icon: "★",
+      id: "reader",
+      title: "Page turner",
+      desc: "Read 3 Wonderwall stories",
+      icon: "◉",
     },
     {
-      id: "community-eye",
-      title: "Community eye",
-      desc: "Turn on community suggestions",
-      icon: "◎",
-    },
-    {
-      id: "contributor",
-      title: "Local tipper",
-      desc: "Have a community pin attributed to you",
-      icon: "✎",
-    },
-    {
-      id: "map-maker",
-      title: "Map maker",
-      desc: "Mark 3 places as been or want-to-go",
-      icon: "⧉",
+      id: "watcher",
+      title: "Screen lingerer",
+      desc: "Watch a story or a Go Together clip",
+      icon: "▷",
     },
     {
       id: "sharer",
       title: "Passer of secrets",
-      desc: "Open the share sheet once",
+      desc: "Share once to a friend or feed",
       icon: "↗",
     },
     {
-      id: "streak-curious",
-      title: "Curious streak",
-      desc: "Reach explorer level 3",
-      icon: "▲",
+      id: "go-together",
+      title: "Go Together",
+      desc: "Invite a friend with a clip",
+      icon: "⊕",
+    },
+    {
+      id: "map-tip",
+      title: "Map tipper",
+      desc: "Drop a tip or Instagram place on the map",
+      icon: "✎",
+    },
+  ];
+
+  const GO_TOGETHER_AREAS = [
+    { id: "makan", label: "Makan" },
+    { id: "heritage", label: "Heritage" },
+    { id: "green", label: "Green corners" },
+    { id: "nightlife", label: "After dark" },
+    { id: "hidden", label: "Hidden gems" },
+  ];
+
+  const IG_DEMO_PLACES = [
+    {
+      id: "ig-tanjong-pagar",
+      filter: "makan",
+      motif: "noodle",
+      coverColor: COLOURS.coral,
+      placeName: "Tanjong Pagar Road kopitiam",
+      title: "From Instagram — charcoal toast corner",
+      address: "48 Tanjong Pagar Rd",
+      lat: 1.2768,
+      lng: 103.8454,
+      story:
+        "AI read the reel: morning toast, marble tables, and a queue that moves by 9am.",
+      image: "assets/photos/photo-hawker.jpg",
+    },
+    {
+      id: "ig-katong",
+      filter: "heritage",
+      motif: "shophouse",
+      coverColor: COLOURS.pink,
+      placeName: "Katong shophouse stretch",
+      title: "From Instagram — pastel façades after rain",
+      address: "Joo Chiat Rd near Everitt",
+      lat: 1.3048,
+      lng: 103.9032,
+      story: "AI pulled the caption: soft light, Peranakan tiles, and a quiet walk.",
+      image: "assets/photos/photo-hdb.jpg",
+    },
+    {
+      id: "ig-rochor",
+      filter: "makan",
+      motif: "noodle",
+      coverColor: COLOURS.sun,
+      placeName: "Rochor Canal Road stall",
+      title: "From Instagram — late supper noodles",
+      address: "Near Rochor MRT Exit B",
+      lat: 1.3039,
+      lng: 103.8526,
+      story: "AI noted steam, plastic stools, and a 1am last order.",
+      image: "assets/photos/photo-hawker.jpg",
     },
   ];
 
@@ -1311,19 +1368,60 @@ window.WonderwallData = (function () {
     var why = place ? place.reason : "It’s a Singapore story worth two minutes.";
     return {
       lines: [
-        "Hi, I'm " + who + ".",
-        "This is " + where + ".",
-        "Here's why you should go: " + why,
-        "Read the full story on Wonderwall.",
+        "Hey — let's check this out together.",
+        "I'm " + who + ", and this is " + where + ".",
+        why,
+        "Meet me here? Full story is on Wonderwall.",
       ],
       full:
-        "Hi, I'm " +
+        "Hey — let's check this out together. I'm " +
         who +
-        ". This is " +
+        ", and this is " +
         where +
-        ". Here's why you should go: " +
+        ". " +
         why +
-        " Read the full story on Wonderwall.",
+        " Meet me here? Full story is on Wonderwall.",
+    };
+  }
+
+  function getGoAreasForStory(story) {
+    if (story && Array.isArray(story.goAreas) && story.goAreas.length) {
+      return story.goAreas;
+    }
+    return GO_TOGETHER_AREAS;
+  }
+
+  function buildGoTogetherScript(name, story, areas, customNote) {
+    var who = (name && String(name).trim()) || "your friend";
+    var title = story ? story.title : "this Wonderwall find";
+    var options = getGoAreasForStory(story);
+    var labels = (areas || [])
+      .map(function (id) {
+        var hit = options.find(function (a) {
+          return a.id === id;
+        });
+        return hit ? hit.label : id;
+      })
+      .filter(Boolean);
+    var note = (customNote && String(customNote).trim()) || "";
+    if (note) labels.push(note);
+    var areaText = labels.length ? labels.join(", ") : "interesting corners";
+    return {
+      lines: [
+        "Hey — let's check this out together.",
+        "I'm " + who + ".",
+        "I saved “" + title + "” for us.",
+        "We can wander " + areaText + " after.",
+        "Tap Wonderwall when you're free.",
+      ],
+      full:
+        "Hey — let's check this out together. I'm " +
+        who +
+        ". I saved “" +
+        title +
+        "” for us. We can wander " +
+        areaText +
+        " after. Tap Wonderwall when you're free.",
     };
   }
 
@@ -1359,6 +1457,10 @@ window.WonderwallData = (function () {
     STAR_PLACES: STAR_PLACES,
     getStarPlaceById: getStarPlaceById,
     buildStarScript: buildStarScript,
+    buildGoTogetherScript: buildGoTogetherScript,
+    getGoAreasForStory: getGoAreasForStory,
+    GO_TOGETHER_AREAS: GO_TOGETHER_AREAS,
+    IG_DEMO_PLACES: IG_DEMO_PLACES,
     EXPLORER_LEVELS: EXPLORER_LEVELS,
     BADGES: BADGES,
     LEADERBOARD_PEOPLE: LEADERBOARD_PEOPLE,

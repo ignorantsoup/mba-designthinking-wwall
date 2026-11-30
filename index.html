@@ -74,12 +74,15 @@
           aria-label="Home"
         >
           <p class="greeting" id="home-greeting">Hey — ready for a quick scroll?</p>
+          <button type="button" class="btn btn--ghost btn--compact" id="btn-explore-series" data-action="series-list">
+            Explore all content series
+          </button>
           <div id="home-hero" class="hero-slot"></div>
-          <h2 class="section-label">Your feed</h2>
-          <div id="home-feed" class="feed" aria-live="polite"></div>
-          <h2 class="section-label">Series</h2>
-          <div id="home-series" class="series-carousel"></div>
-          <div id="home-teasers" class="teasers"></div>
+          <h2 class="section-label">For you</h2>
+          <div id="home-feed" class="feed feed--compact" aria-live="polite"></div>
+          <button type="button" class="btn btn--secondary btn--block" id="btn-home-next" hidden>
+            Next stories
+          </button>
         </section>
 
         <section
@@ -140,6 +143,22 @@
                   Share my Singapore map
                 </button>
               </div>
+              <div class="map-ig-contribute" id="map-ig-contribute">
+                <p class="field-label">Contribute from Instagram</p>
+                <p class="map-ig-contribute__hint">
+                  Paste a public reel or post link — Wonderwall AI simulates place, address, and story.
+                </p>
+                <input
+                  type="url"
+                  id="map-ig-url"
+                  class="text-input"
+                  placeholder="https://www.instagram.com/reel/…"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn btn--secondary btn--block" id="btn-map-ig-pin">
+                  Turn link into a map pin
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -148,40 +167,17 @@
           id="view-star"
           class="view"
           data-view="star"
-          aria-label="Be a Star"
+          aria-label="Go Together"
           hidden
         >
           <div class="star-studio" id="star-studio">
-            <span class="sticker-banner" aria-hidden="true">✦ Be a Star</span>
-            <h2 class="star-studio__title">Make a 10-second clip</h2>
+            <span class="sticker-banner" aria-hidden="true">⊕ Go Together</span>
+            <h2 class="star-studio__title">Invite a friend to explore</h2>
             <p class="star-studio__sub">
-              Anyone can be an influencer — photos stay in your browser. No real AI.
+              Pick a Wonderwall story, name what you’d wander, add a selfie — we simulate a short clip.
             </p>
 
-            <div class="toggle-rw star-mode" role="tablist" aria-label="Clip mode">
-              <button
-                type="button"
-                class="toggle-rw__btn toggle-rw__btn--active"
-                data-star-mode="my-place"
-                role="tab"
-                aria-selected="true"
-                id="star-mode-my"
-              >
-                My place
-              </button>
-              <button
-                type="button"
-                class="toggle-rw__btn"
-                data-star-mode="wonderwall"
-                role="tab"
-                aria-selected="false"
-                id="star-mode-ww"
-              >
-                Use Wonderwall footage
-              </button>
-            </div>
-
-            <label class="field-label" for="star-name">Your name (for the script)</label>
+            <label class="field-label" for="star-name">Your name</label>
             <input
               type="text"
               id="star-name"
@@ -191,20 +187,23 @@
               autocomplete="nickname"
             />
 
-            <label class="field-label" for="star-place">Place</label>
-            <select id="star-place" class="text-input star-place-select"></select>
+            <label class="field-label" for="star-story">Wonderwall article or video</label>
+            <select id="star-story" class="text-input star-place-select"></select>
 
-            <div id="star-place-uploads" class="star-uploads">
-              <p class="field-label">1–3 photos or videos of the place</p>
-              <input
-                type="file"
-                id="star-place-files"
-                class="star-file"
-                accept="image/*,video/*"
-                multiple
-              />
-              <div id="star-place-thumbs" class="star-thumbs" aria-live="polite"></div>
-            </div>
+            <p class="field-label">Interesting areas to check out</p>
+            <p class="map-ig-contribute__hint" id="go-area-hint">
+              Changes with the story you pick.
+            </p>
+            <div class="go-area-chips" id="go-area-chips" role="group" aria-label="Interesting areas"></div>
+            <label class="field-label" for="star-area-note">Or write your own</label>
+            <input
+              type="text"
+              id="star-area-note"
+              class="text-input"
+              maxlength="120"
+              placeholder="e.g. the quiet bench after the queue"
+              autocomplete="off"
+            />
 
             <div class="star-uploads">
               <p class="field-label">Your selfie</p>
@@ -219,18 +218,18 @@
             </div>
 
             <button type="button" class="btn btn--primary btn--block" id="btn-star-create" disabled>
-              Create my clip
+              Make “let’s check this out” clip
             </button>
 
             <div id="star-progress" class="star-progress" hidden>
-              <p class="star-progress__step" id="star-progress-step">Reading your photos…</p>
+              <p class="star-progress__step" id="star-progress-step">Reading your story…</p>
               <div class="star-progress__bar" aria-hidden="true">
                 <span class="star-progress__fill" id="star-progress-fill"></span>
               </div>
             </div>
 
             <div id="star-result" class="star-result" hidden>
-              <p class="field-label">Your 10-second clip</p>
+              <p class="field-label">Your invite clip</p>
               <div class="star-clip-frame">
                 <div class="star-clip" id="star-clip" aria-label="Clip preview">
                   <div class="star-clip__slides" id="star-clip-slides"></div>
@@ -245,7 +244,10 @@
                 Play with voice
               </button>
               <button type="button" class="btn btn--primary btn--block" id="btn-star-share">
-                Share
+                Share invite
+              </button>
+              <button type="button" class="btn btn--secondary btn--block" id="btn-star-visit">
+                Simulate friend visit
               </button>
               <button type="button" class="btn btn--ghost btn--block" id="btn-star-reset">
                 Make another
@@ -342,15 +344,6 @@
           </span>
           <span class="tab__label">Home</span>
         </button>
-        <button type="button" class="tab" data-tab="series">
-          <span class="tab__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <rect x="4" y="5" width="16" height="14" rx="2" />
-              <path d="M8 9h8M8 13h5" stroke-linecap="round" />
-            </svg>
-          </span>
-          <span class="tab__label">Series</span>
-        </button>
         <button type="button" class="tab" data-tab="map">
           <span class="tab__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -363,13 +356,11 @@
         <button type="button" class="tab" data-tab="star">
           <span class="tab__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <path
-                d="M12 3.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.8 7.2 18.4l.9-5.4L4.2 9.2l5.4-.8L12 3.5z"
-                stroke-linejoin="round"
-              />
+              <path d="M8 12h8M12 8v8" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="8.5" />
             </svg>
           </span>
-          <span class="tab__label">Be a Star</span>
+          <span class="tab__label">Together</span>
         </button>
         <button type="button" class="tab" data-tab="you">
           <span class="tab__icon" aria-hidden="true">
@@ -575,6 +566,30 @@
               target="_blank"
               rel="noopener"
               >Telegram</a
+            >
+          </div>
+          <div class="share-social" role="group" aria-label="Social apps">
+            <a
+              class="btn btn--ghost share-social__btn"
+              id="btn-share-facebook"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              >Facebook</a
+            >
+            <button type="button" class="btn btn--ghost share-social__btn" id="btn-share-instagram">
+              Instagram
+            </button>
+            <button type="button" class="btn btn--ghost share-social__btn" id="btn-share-tiktok">
+              TikTok
+            </button>
+            <a
+              class="btn btn--ghost share-social__btn"
+              id="btn-share-linkedin"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              >LinkedIn</a
             >
           </div>
           <div class="share-actions share-actions--secondary">

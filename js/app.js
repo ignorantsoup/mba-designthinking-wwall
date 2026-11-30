@@ -7,7 +7,8 @@
   var STORAGE_DEMO = "wonderwall_demo";
   var STORAGE_FEEDBACK = "wonderwall_feedback";
   var VIEWS = ["home", "series", "map", "star", "you", "story"];
-  var TAB_VIEWS = ["home", "series", "map", "star", "you"];
+  var TAB_VIEWS = ["home", "map", "star", "you"];
+  var HOME_FEED_PAGE_SIZE = 3;
 
   var state = {
     persona: "career-curious",
@@ -31,6 +32,12 @@
     discoveryHistory: [],
     youPanel: "profile",
     sharedOnce: false,
+    homeFeedPage: 0,
+    storiesOpened: {},
+    watchedOnce: false,
+    goTogetherDone: false,
+    customPins: [],
+    pinEnhancements: {},
   };
 
   var els = {};
@@ -42,9 +49,12 @@
     mode: "story",
   };
   var starState = {
-    mode: "my-place",
+    mode: "wonderwall",
     placeId: null,
+    storyId: null,
     placeUrls: [],
+    areas: [],
+    areaNote: "",
     selfieUrl: null,
     script: null,
     creating: false,
@@ -106,6 +116,17 @@
       state.mapIncludeCommunity = saved.mapIncludeCommunity;
     }
     if (typeof saved.sharedOnce === "boolean") state.sharedOnce = saved.sharedOnce;
+    if (saved.storiesOpened && typeof saved.storiesOpened === "object") {
+      state.storiesOpened = saved.storiesOpened;
+    }
+    if (typeof saved.watchedOnce === "boolean") state.watchedOnce = saved.watchedOnce;
+    if (typeof saved.goTogetherDone === "boolean") {
+      state.goTogetherDone = saved.goTogetherDone;
+    }
+    if (Array.isArray(saved.customPins)) state.customPins = saved.customPins;
+    if (saved.pinEnhancements && typeof saved.pinEnhancements === "object") {
+      state.pinEnhancements = saved.pinEnhancements;
+    }
   }
 
   function saveDemoState() {
@@ -121,6 +142,11 @@
       discoveryHistory: state.discoveryHistory,
       mapIncludeCommunity: state.mapIncludeCommunity,
       sharedOnce: state.sharedOnce,
+      storiesOpened: state.storiesOpened,
+      watchedOnce: state.watchedOnce,
+      goTogetherDone: state.goTogetherDone,
+      customPins: state.customPins,
+      pinEnhancements: state.pinEnhancements,
     });
   }
 
@@ -141,6 +167,12 @@
     state.mapIncludeCommunity = false;
     state.mapMode = "explore";
     state.sharedOnce = false;
+    state.storiesOpened = {};
+    state.watchedOnce = false;
+    state.goTogetherDone = false;
+    state.customPins = [];
+    state.pinEnhancements = {};
+    state.homeFeedPage = 0;
     state.youPanel = "profile";
     state.saved = {};
     state.category = "all";
@@ -488,6 +520,8 @@
     var link = shareLinkForMode();
     var wa = $("btn-share-whatsapp");
     var tg = $("btn-share-telegram");
+    var fb = $("btn-share-facebook");
+    var li = $("btn-share-linkedin");
     if (wa) wa.href = "https://wa.me/?text=" + encoded;
     if (tg) {
       tg.href =
@@ -495,6 +529,33 @@
         encodeURIComponent(link) +
         "&text=" +
         encoded;
+    }
+    if (fb) {
+      fb.href =
+        "https://www.facebook.com/sharer/sharer.php?u=" +
+        encodeURIComponent(link);
+    }
+    if (li) {
+      li.href =
+        "https://www.linkedin.com/sharing/share-offsite/?url=" +
+        encodeURIComponent(link);
+    }
+  }
+
+  function copyShareForApp(appName) {
+    var ta = $("share-message");
+    var text = (ta && ta.value) || shareLinkForMode();
+    var done = function () {
+      showToast("Copied — paste into " + appName);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        fallbackCopy(text);
+        done();
+      });
+    } else {
+      fallbackCopy(text);
+      done();
     }
   }
 
@@ -742,6 +803,11 @@
 
   function openStory(id) {
     state.storyMode = "read";
+    if (id) {
+      state.storiesOpened[id] = true;
+      saveDemoState();
+      syncBadges();
+    }
     navigate("story", id);
   }
 
@@ -763,22 +829,23 @@
       section.classList.toggle("view--active", active);
     });
 
-    var tabTarget = view === "story" ? "series" : view;
+    var tabTarget = view === "story" || view === "series" ? "home" : view;
     document.querySelectorAll(".tab").forEach(function (btn) {
-      var on = btn.getAttribute("data-tab") === tabTarget && view !== "story";
-      if (view === "story") on = btn.getAttribute("data-tab") === "series";
+      var on = btn.getAttribute("data-tab") === tabTarget;
       btn.classList.toggle("tab--active", on);
       if (on) btn.setAttribute("aria-current", "page");
       else btn.removeAttribute("aria-current");
     });
 
     var hideChrome = view === "story";
-    var hideHomeChips = view === "story" || view === "map";
+    var hideHomeChips =
+      view === "story" || view === "map" || view === "star" || view === "you";
+    var showFabs = view === "home";
     document.querySelector(".top-bar").hidden = hideChrome;
     document.querySelector(".chips-row").hidden = hideHomeChips;
     document.querySelector(".tab-bar").hidden = hideChrome;
-    els.btnDemo.hidden = hideChrome;
-    els.btnFeedback.hidden = hideChrome;
+    els.btnDemo.hidden = !showFabs;
+    els.btnFeedback.hidden = !showFabs;
     document.querySelector(".main").classList.toggle("main--story", hideChrome);
     document.querySelector(".main").classList.toggle("main--map", view === "map");
 
@@ -914,129 +981,49 @@
       return '<p class="search-empty">No stories in this category yet.</p>';
     }
     var html = "";
-    var i = 0;
     var delay = 0;
-    while (i < stories.length) {
-      html += storyCardHtml(stories[i], "poster--card", delay);
+    stories.forEach(function (story) {
+      html += storyCardHtml(story, "poster--card", delay);
       delay += 60;
-      i += 1;
-      if (i < stories.length) {
-        var a = stories[i];
-        var b = stories[i + 1];
-        html += '<div class="feed-row">';
-        html += storyCardHtml(a, "poster--pair", delay);
-        delay += 60;
-        i += 1;
-        if (b) {
-          html += storyCardHtml(b, "poster--pair", delay);
-          delay += 60;
-          i += 1;
-        } else {
-          html += "<div></div>";
-        }
-        html += "</div>";
-      }
-    }
+    });
     return html;
   }
 
   function renderHomeFeed(animate) {
     var stories = filterByCategory(getOrderedStories());
-    var hero = stories[0];
-    var rest = stories.slice(1);
+    var page = Math.max(0, state.homeFeedPage || 0);
+    var start = page * HOME_FEED_PAGE_SIZE;
+    var slice = stories.slice(start, start + HOME_FEED_PAGE_SIZE);
+    var hasMore = start + HOME_FEED_PAGE_SIZE < stories.length;
 
     els.greeting.textContent = greetingText();
 
     function paint() {
-      if (!hero) {
-        els.hero.innerHTML =
+      if (els.hero) els.hero.innerHTML = "";
+      if (!slice.length) {
+        els.feed.innerHTML =
           '<p class="search-empty">No stories in this category yet.</p>';
-        els.feed.innerHTML = "";
         return;
       }
-
-      els.hero.innerHTML =
-        '<button type="button" class="hero-card' +
-        (reduceMotion ? "" : " rise-in") +
-        '" data-story-id="' +
-        hero.id +
-        '" data-action="open-story">' +
-        '<div class="poster poster--hero" style="background:' +
-        (hero.coverColor || "#FFC93C") +
-        '">' +
-        (hero.image
-          ? '<img src="' +
-            escapeAttr(hero.image) +
-            '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"/>'
-          : C.makeCover(hero.id, hero.coverColor, hero.motif)) +
-        '<span class="series-sticker">' +
-        escapeHtml(seriesTitle(hero.seriesId)) +
-        "</span>" +
-        '<p class="title-label">' +
-        escapeHtml(hero.title) +
-        "</p>" +
-        "</div>" +
-        '<div class="hero-card__meta">' +
-        '<span class="because-pill">Because you like ' +
-        escapeHtml(hero.becauseLabel) +
-        "</span>" +
-        '<div class="meta-row" style="margin-top:10px">' +
-        '<span class="time-label">' +
-        escapeHtml(hero.readTime) +
-        " read</span>" +
-        "</div>" +
-        "</div>" +
-        "</button>";
-
-      els.feed.innerHTML = buildFeedHtml(rest);
+      els.feed.innerHTML = buildFeedHtml(slice);
     }
 
     if (animate) flipReorder(els.feed, paint);
     else paint();
 
-    els.series.innerHTML = D.SERIES.map(function (s, idx) {
-      var progress = (s.progressByDay && s.progressByDay[state.day]) || 0;
-      return (
-        '<button type="button" class="series-card' +
-        (reduceMotion ? "" : " rise-in") +
-        '" style="animation-delay:' +
-        idx * 60 +
-        'ms" data-action="open-series" data-series-id="' +
-        s.id +
-        '">' +
-        posterHtml(s, "") +
-        '<div class="series-card__body">' +
-        '<h3 class="series-card__title">' +
-        escapeHtml(s.title) +
-        "</h3>" +
-        '<p class="speech-bubble">' +
-        escapeHtml(s.tension) +
-        "</p>" +
-        '<p class="series-card__meta">' +
-        s.episodeCount +
-        " episodes · " +
-        progress +
-        "% done</p>" +
-        "</div>" +
-        "</button>"
-      );
-    }).join("");
+    var nextBtn = $("btn-home-next");
+    if (nextBtn) {
+      nextBtn.hidden = !hasMore;
+      nextBtn.textContent = hasMore ? "Next stories" : "Back to first";
+      if (!hasMore && stories.length > HOME_FEED_PAGE_SIZE) {
+        nextBtn.hidden = false;
+        nextBtn.dataset.wrap = "1";
+      } else {
+        nextBtn.dataset.wrap = "0";
+      }
+    }
 
-    els.teasers.innerHTML =
-      '<button type="button" class="teaser-card teaser-card--map" data-action="go-map">' +
-      C.miniMapGraphic() +
-      '<div class="teaser-card__copy">' +
-      '<p class="teaser-card__title">Nearest to you</p>' +
-      '<p class="teaser-card__sub">Hidden makan &amp; heritage around City Hall</p>' +
-      "</div>" +
-      "</button>" +
-      '<button type="button" class="teaser-card teaser-card--star" data-action="go-star">' +
-      C.phoneMockGraphic() +
-      '<div class="teaser-card__copy">' +
-      '<p class="teaser-card__title">Be a Star</p>' +
-      '<p class="teaser-card__sub">Turn your photos into a 10-second clip</p>' +
-      "</div>" +
-      "</button>";
+    if (els.teasers) els.teasers.innerHTML = "";
   }
 
   function renderSeriesPage() {
@@ -1115,24 +1102,35 @@
   }
 
   function syncBadges() {
-    if (Object.keys(state.saved).length) earnBadge("first-save");
-    if (state.mapIncludeCommunity) earnBadge("community-eye");
+    if (Object.keys(state.storiesOpened).length >= 3) earnBadge("reader");
+    if (state.watchedOnce) earnBadge("watcher");
+    if (state.sharedOnce) earnBadge("sharer");
+    if (state.goTogetherDone) earnBadge("go-together");
     if (
+      state.customPins.length ||
       D.COMMUNITY_PINS.some(function (p) {
         return p.contributedByYou;
       })
     ) {
-      earnBadge("contributor");
+      earnBadge("map-tip");
     }
-    if (Object.keys(state.placeStatus).length >= 3) earnBadge("map-maker");
-    if (state.sharedOnce) earnBadge("sharer");
-    var level = D.getExplorerLevel(currentXp());
-    if (level.level.level >= 3) earnBadge("streak-curious");
+  }
+
+  function enrichCustomPin(p) {
+    var km = D.haversineKm(D.MAP_USER.lat, D.MAP_USER.lng, p.lat, p.lng);
+    return Object.assign({}, p, {
+      source: p.source || "community",
+      distanceKm: km,
+      distanceLabel: D.formatDistance(km),
+      forYou: false,
+    });
   }
 
   function getVisibleMapPins() {
+    var customs = (state.customPins || []).map(enrichCustomPin);
     if (state.mapMode === "mine") {
-      return D.getAllPlaces()
+      var marked = D.getAllPlaces()
+        .concat(customs)
         .filter(function (p) {
           return !!state.placeStatus[p.id];
         })
@@ -1153,10 +1151,19 @@
         .sort(function (a, b) {
           return a.distanceKm - b.distanceKm;
         });
+      return marked;
     }
-    return D.getMapPins(state.persona, state.mapFilter, {
+    var pins = D.getMapPins(state.persona, state.mapFilter, {
       includeCommunity: state.mapIncludeCommunity,
     });
+    if (state.mapIncludeCommunity) {
+      customs.forEach(function (c) {
+        if (state.mapFilter === "all" || c.filter === state.mapFilter) {
+          pins.push(c);
+        }
+      });
+    }
+    return pins;
   }
 
   function pinIconHtml(pin) {
@@ -1230,50 +1237,68 @@
       else title.textContent = "Nearest to you";
     }
 
-    row.innerHTML = pins
-      .map(function (pin) {
-        var active =
-          state.mapSelectedPin === pin.id ? " map-mini-card--active" : "";
-        var badges = "";
-        if (pin.forYou) badges += '<span class="map-for-you">For you</span>';
-        if (pin.source === "community") {
-          badges +=
-            '<span class="map-community-tag">Community · ' +
-            escapeHtml(pin.suggestedBy || "local") +
-            "</span>";
-        }
-        if (state.placeStatus[pin.id] === "been") {
-          badges += '<span class="map-status-tag">Been</span>';
-        } else if (state.placeStatus[pin.id] === "want") {
-          badges += '<span class="map-status-tag map-status-tag--want">Want</span>';
-        }
-        return (
-          '<button type="button" class="map-mini-card' +
-          (pin.source === "community" ? " map-mini-card--community" : "") +
-          active +
-          '" data-action="select-map-pin" data-pin-id="' +
-          pin.id +
-          '">' +
-          '<div class="poster" style="background:' +
-          pin.coverColor +
-          '">' +
-          C.makeCover(pin.id + "-mini", pin.coverColor, pin.motif) +
-          "</div>" +
-          '<div class="map-mini-card__body">' +
-          badges +
-          '<p class="map-mini-card__title">' +
-          escapeHtml(pin.title) +
-          "</p>" +
-          '<p class="map-mini-card__meta">' +
-          escapeHtml(pin.placeName) +
-          " · " +
-          escapeHtml(pin.distanceLabel) +
-          "</p>" +
-          "</div>" +
-          "</button>"
-        );
-      })
-      .join("");
+    if (!pins.length) {
+      row.innerHTML =
+        '<p class="map-card-empty">' +
+        (state.mapMode === "mine"
+          ? "No personal pins yet — mark Been / Want on Explore, or add from Instagram below."
+          : "No pins in this filter.") +
+        "</p>";
+    } else {
+      row.innerHTML = pins
+        .map(function (pin) {
+          var active =
+            state.mapSelectedPin === pin.id ? " map-mini-card--active" : "";
+          var badges = "";
+          if (pin.forYou) badges += '<span class="map-for-you">For you</span>';
+          if (pin.source === "community" || pin.source === "instagram") {
+            badges +=
+              '<span class="map-community-tag">' +
+              (pin.source === "instagram"
+                ? "Instagram"
+                : "Community · " + escapeHtml(pin.suggestedBy || "local")) +
+              "</span>";
+          }
+          if (state.placeStatus[pin.id] === "been") {
+            badges += '<span class="map-status-tag">Been</span>';
+          } else if (state.placeStatus[pin.id] === "want") {
+            badges +=
+              '<span class="map-status-tag map-status-tag--want">Want</span>';
+          }
+          return (
+            '<button type="button" class="map-mini-card' +
+            (pin.source === "community" || pin.source === "instagram"
+              ? " map-mini-card--community"
+              : "") +
+            active +
+            '" data-action="select-map-pin" data-pin-id="' +
+            pin.id +
+            '">' +
+            '<div class="poster" style="background:' +
+            pin.coverColor +
+            '">' +
+            (pin.image
+              ? '<img src="' +
+                escapeAttr(pin.image) +
+                '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"/>'
+              : C.makeCover(pin.id + "-mini", pin.coverColor, pin.motif)) +
+            "</div>" +
+            '<div class="map-mini-card__body">' +
+            badges +
+            '<p class="map-mini-card__title">' +
+            escapeHtml(pin.title) +
+            "</p>" +
+            '<p class="map-mini-card__meta">' +
+            escapeHtml(pin.placeName) +
+            " · " +
+            escapeHtml(pin.distanceLabel) +
+            "</p>" +
+            "</div>" +
+            "</button>"
+          );
+        })
+        .join("");
+    }
 
     if (preview) {
       if (!state.mapSelectedPin) {
@@ -1283,7 +1308,7 @@
         var selected =
           pins.find(function (p) {
             return p.id === state.mapSelectedPin;
-          }) || D.getMapPinById(state.mapSelectedPin);
+          }) || resolvePinById(state.mapSelectedPin);
         if (!selected) {
           preview.hidden = true;
           return;
@@ -1296,15 +1321,42 @@
         );
         var status = state.placeStatus[selected.id] || "";
         var sourceLine =
-          selected.source === "community"
-            ? "Community · @" + (selected.suggestedBy || "local")
-            : "Wonderwall";
+          selected.source === "instagram"
+            ? "From Instagram · AI-simulated"
+            : selected.source === "community"
+              ? "Community · @" + (selected.suggestedBy || "local")
+              : "Wonderwall";
+        var enhance = state.pinEnhancements[selected.id];
+        var thumb =
+          selected.image || (enhance && enhance.photo)
+            ? '<img src="' +
+              escapeAttr(selected.image || enhance.photo) +
+              '" alt="" style="width:100%;height:100%;object-fit:cover"/>'
+            : C.makeCover(
+                selected.id + "-prev",
+                selected.coverColor,
+                selected.motif
+              );
+        var enhanceBlock = enhance
+          ? '<div class="map-pin-enhance"><p class="map-pin-preview__hint">Friend visit</p><p class="map-pin-enhance__caption">' +
+            escapeHtml(enhance.caption || "") +
+            "</p></div>"
+          : selected.story
+            ? '<p class="map-pin-preview__hint">' +
+              escapeHtml(selected.story) +
+              "</p>"
+            : "";
+        var addressLine = selected.address
+          ? '<p class="map-pin-preview__meta">' +
+            escapeHtml(selected.address) +
+            "</p>"
+          : "";
         preview.hidden = false;
         preview.innerHTML =
           '<div class="poster poster--thumb" style="background:' +
           selected.coverColor +
           '">' +
-          C.makeCover(selected.id + "-prev", selected.coverColor, selected.motif) +
+          thumb +
           "</div><div>" +
           '<p class="map-pin-preview__title">' +
           escapeHtml(selected.title) +
@@ -1314,9 +1366,11 @@
           " · " +
           escapeHtml(D.formatDistance(km)) +
           "</p>" +
+          addressLine +
           '<p class="map-pin-preview__hint">' +
           escapeHtml(sourceLine) +
           "</p>" +
+          enhanceBlock +
           '<div class="map-status-actions">' +
           '<button type="button" class="btn btn--ghost' +
           (status === "been" ? " is-active-status" : "") +
@@ -1492,14 +1546,14 @@
   }
 
   function revokeStarUrls() {
-    starState.placeUrls.forEach(function (u) {
+    (starState.placeUrls || []).forEach(function (u) {
       try {
         URL.revokeObjectURL(u);
       } catch (e) {
         /* ignore */
       }
     });
-    if (starState.selfieUrl) {
+    if (starState.selfieUrl && String(starState.selfieUrl).indexOf("blob:") === 0) {
       try {
         URL.revokeObjectURL(starState.selfieUrl);
       } catch (e) {
@@ -1536,33 +1590,57 @@
   }
 
   function renderStarStudio() {
-    var placeSelect = $("star-place");
-    if (!placeSelect) return;
+    var storySelect = $("star-story");
+    if (!storySelect) return;
 
-    if (!placeSelect.options.length) {
-      placeSelect.innerHTML = D.STAR_PLACES.map(function (p) {
-        return (
-          '<option value="' +
-          escapeAttr(p.id) +
-          '">' +
-          escapeHtml(p.name) +
-          "</option>"
-        );
-      }).join("");
+    storySelect.innerHTML = D.STORIES.map(function (s) {
+      return (
+        '<option value="' +
+        escapeAttr(s.id) +
+        '">' +
+        escapeHtml(s.title) +
+        "</option>"
+      );
+    }).join("");
+    if (!starState.storyId && D.STORIES[0]) {
+      starState.storyId = D.STORIES[0].id;
     }
-    if (!starState.placeId && D.STAR_PLACES[0]) {
-      starState.placeId = D.STAR_PLACES[0].id;
-    }
-    if (starState.placeId) placeSelect.value = starState.placeId;
+    if (starState.storyId) storySelect.value = starState.storyId;
 
-    document.querySelectorAll("[data-star-mode]").forEach(function (btn) {
-      var on = btn.getAttribute("data-star-mode") === starState.mode;
-      btn.classList.toggle("toggle-rw__btn--active", on);
-      btn.setAttribute("aria-selected", on ? "true" : "false");
+    var story = D.getStoryById(starState.storyId);
+    var areaOptions = D.getGoAreasForStory(story);
+    var allowed = {};
+    areaOptions.forEach(function (a) {
+      allowed[a.id] = true;
+    });
+    starState.areas = starState.areas.filter(function (id) {
+      return allowed[id];
     });
 
-    var uploads = $("star-place-uploads");
-    if (uploads) uploads.hidden = starState.mode !== "my-place";
+    var chips = $("go-area-chips");
+    if (chips) {
+      chips.innerHTML = areaOptions
+        .map(function (a) {
+          var on = starState.areas.indexOf(a.id) !== -1;
+          return (
+            '<button type="button" class="go-area-chip' +
+            (on ? " go-area-chip--on" : "") +
+            '" data-go-area="' +
+            escapeAttr(a.id) +
+            '" aria-pressed="' +
+            (on ? "true" : "false") +
+            '">' +
+            escapeHtml(a.label) +
+            "</button>"
+          );
+        })
+        .join("");
+    }
+
+    var noteInput = $("star-area-note");
+    if (noteInput && noteInput.value !== starState.areaNote) {
+      noteInput.value = starState.areaNote || "";
+    }
 
     updateStarCreateEnabled();
   }
@@ -1571,78 +1649,21 @@
     var btn = $("btn-star-create");
     if (!btn) return;
     var hasSelfie = !!starState.selfieUrl;
-    var hasPlace =
-      starState.mode === "wonderwall" || starState.placeUrls.length >= 1;
-    btn.disabled = starState.creating || !hasSelfie || !hasPlace;
+    var hasStory = !!starState.storyId;
+    var note = (starState.areaNote || "").trim();
+    var hasAreas = starState.areas.length >= 1 || !!note;
+    btn.disabled = starState.creating || !hasSelfie || !hasStory || !hasAreas;
   }
 
-  function renderStarThumbs(containerId, urls, isSelfie) {
-    var el = $(containerId);
-    if (!el) return;
-    if (!urls.length) {
-      el.innerHTML =
-        '<p class="star-thumbs__empty">' +
-        (isSelfie ? "No selfie yet" : "No place media yet") +
-        "</p>";
-      return;
-    }
-    el.innerHTML = urls
-      .map(function (url, i) {
-        var isVid = /\.mp4|video\//i.test(url) || url.indexOf("video") !== -1;
-        /* object URLs don't include mime; sniff from stored files via data attr later — use img for images */
-        return (
-          '<div class="star-thumb">' +
-          (isSelfie || !isVid
-            ? '<img src="' + escapeAttr(url) + '" alt="" />'
-            : '<video src="' + escapeAttr(url) + '" muted playsinline></video>') +
-          "</div>"
-        );
-      })
-      .join("");
-  }
-
-  function onStarPlaceFiles(files) {
-    starState.placeUrls.forEach(function (u) {
-      try {
-        URL.revokeObjectURL(u);
-      } catch (e) {
-        /* ignore */
-      }
-    });
-    starState.placeUrls = [];
-    var list = Array.prototype.slice.call(files || []).slice(0, 3);
-    list.forEach(function (file) {
-      starState.placeUrls.push(URL.createObjectURL(file));
-    });
-    /* store mime hint on thumbs via render */
-    var el = $("star-place-thumbs");
-    if (el) {
-      el.innerHTML = list
-        .map(function (file, i) {
-          var url = starState.placeUrls[i];
-          if (file.type.indexOf("video") === 0) {
-            return (
-              '<div class="star-thumb"><video src="' +
-              escapeAttr(url) +
-              '" muted playsinline></video></div>'
-            );
-          }
-          return (
-            '<div class="star-thumb"><img src="' +
-            escapeAttr(url) +
-            '" alt="" /></div>'
-          );
-        })
-        .join("");
-      if (!list.length) {
-        el.innerHTML = '<p class="star-thumbs__empty">No place media yet</p>';
-      }
-    }
-    updateStarCreateEnabled();
+  function toggleGoArea(areaId) {
+    var idx = starState.areas.indexOf(areaId);
+    if (idx === -1) starState.areas.push(areaId);
+    else starState.areas.splice(idx, 1);
+    renderStarStudio();
   }
 
   function onStarSelfie(file) {
-    if (starState.selfieUrl) {
+    if (starState.selfieUrl && starState.selfieUrl.indexOf("blob:") === 0) {
       try {
         URL.revokeObjectURL(starState.selfieUrl);
       } catch (e) {
@@ -1661,29 +1682,26 @@
     updateStarCreateEnabled();
   }
 
-  function setStarMode(mode) {
-    starState.mode = mode === "wonderwall" ? "wonderwall" : "my-place";
-    renderStarStudio();
-  }
-
   function createStarClip() {
     if (starState.creating) return;
-    var place = D.getStarPlaceById(starState.placeId || ($("star-place") && $("star-place").value));
-    if (!place) {
-      showToast("Pick a place");
+    var story =
+      D.getStoryById(starState.storyId || ($("star-story") && $("star-story").value));
+    if (!story) {
+      showToast("Pick a Wonderwall story");
       return;
     }
     if (!starState.selfieUrl) {
       showToast("Add a selfie first");
       return;
     }
-    if (starState.mode === "my-place" && !starState.placeUrls.length) {
-      showToast("Add 1–3 place photos");
+    var note = (starState.areaNote || "").trim();
+    if (!starState.areas.length && !note) {
+      showToast("Pick an area or write your own");
       return;
     }
 
     starState.creating = true;
-    starState.placeId = place.id;
+    starState.storyId = story.id;
     updateStarCreateEnabled();
     stopStarPlayback();
 
@@ -1696,9 +1714,9 @@
     if (fill) fill.style.width = "0%";
 
     var steps = [
-      "Reading your photos…",
-      "Writing your script…",
-      "Adding your voice…",
+      "Reading your story…",
+      "Writing “let’s check this out together”…",
+      "Stitching your selfie…",
     ];
     var i = 0;
     if (stepEl) stepEl.textContent = steps[0];
@@ -1714,19 +1732,28 @@
       }
       if (fill) fill.style.width = "100%";
       var name = ($("star-name") && $("star-name").value) || "";
-      starState.script = D.buildStarScript(name, place);
+      starState.script = D.buildGoTogetherScript(
+        name,
+        story,
+        starState.areas,
+        starState.areaNote
+      );
       starState.creating = false;
+      state.goTogetherDone = true;
+      state.watchedOnce = true;
+      saveDemoState();
+      syncBadges();
       updateStarCreateEnabled();
       if (progress) progress.hidden = true;
       if (result) result.hidden = false;
-      buildStarClipPreview(place);
-      showToast("Clip ready");
+      buildStarClipPreview(story);
+      showToast("Invite clip ready");
     }
 
     starState.progressTimer = setTimeout(tick, reduceMotion ? 200 : 1300);
   }
 
-  function buildStarClipPreview(place) {
+  function buildStarClipPreview(story) {
     var slides = $("star-clip-slides");
     var selfie = $("star-clip-selfie");
     var caption = $("star-clip-caption");
@@ -1735,22 +1762,27 @@
     stopStarPlayback();
 
     var media = [];
-    if (starState.mode === "my-place" && starState.placeUrls.length) {
-      media = starState.placeUrls.slice();
-    } else {
-      /* Wonderwall footage: three sticker covers as slides */
-      media = [0, 1, 2].map(function (n) {
-        return {
-          type: "cover",
-          html:
-            '<div class="poster star-clip__cover" style="background:' +
-            escapeAttr(place.coverColor) +
-            '">' +
-            C.makeCover(place.id + "-clip-" + n, place.coverColor, place.motif) +
-            "</div>",
-        };
-      });
+    if (story.image) {
+      media.push(story.image);
     }
+    media.push({
+      type: "cover",
+      html:
+        '<div class="poster star-clip__cover" style="background:' +
+        escapeAttr(story.coverColor) +
+        '">' +
+        C.makeCover(story.id + "-clip-a", story.coverColor, story.motif) +
+        "</div>",
+    });
+    media.push({
+      type: "cover",
+      html:
+        '<div class="poster star-clip__cover" style="background:' +
+        escapeAttr(story.coverColor) +
+        '">' +
+        C.makeCover(story.id + "-clip-b", story.coverColor, story.motif) +
+        "</div>",
+    });
 
     slides.innerHTML = media
       .map(function (item, idx) {
@@ -1831,13 +1863,67 @@
   }
 
   function shareStarClip() {
-    var place = D.getStarPlaceById(starState.placeId);
-    var storyId = place && place.storyId;
+    var storyId = starState.storyId;
     if (!storyId) {
-      showToast("Pick a place first");
+      showToast("Pick a story first");
       return;
     }
     openShareSheet(storyId);
+  }
+
+  function resolvePinById(id) {
+    if (!id) return null;
+    return (
+      D.getMapPinById(id) ||
+      (state.customPins || []).find(function (p) {
+        return p.id === id;
+      }) ||
+      null
+    );
+  }
+
+  function simulateFriendVisit() {
+    var story = D.getStoryById(starState.storyId);
+    if (!story) {
+      showToast("Make a clip first");
+      return;
+    }
+    var storyToPin = {
+      "fishball-queue": "albert-fishball",
+      "hawker-tuesday": "ojeje-raffles",
+      "fort-canning-box": "battle-box",
+      "esplanade-cenotaph": "cenotaph-esplanade",
+      "garden-city-walk": "lim-bo-seng",
+      "postcard-hdb": "civilian-war-memorial",
+      "ndp-reunion": "civilian-war-memorial",
+      "arts-house-night": "cenotaph-esplanade",
+    };
+    var mapPin =
+      resolvePinById(storyToPin[story.id]) || D.MAP_PINS[0] || null;
+    if (!mapPin) {
+      showToast("No map pin to enhance");
+      return;
+    }
+    state.pinEnhancements[mapPin.id] = {
+      caption:
+        "Friend visit after Go Together — “" +
+        story.title +
+        "”. Loved the vibe; captions + photo added to this pin.",
+      photo: story.image || "assets/photos/photo-selfie-cafe.jpg",
+      fromStoryId: story.id,
+      at: Date.now(),
+    };
+    state.placeStatus[mapPin.id] = "been";
+    state.mapIncludeCommunity = true;
+    saveDemoState();
+    syncBadges();
+    pushHistory("Friend visit · " + mapPin.placeName);
+    state.mapMode = "explore";
+    state.mapSelectedPin = mapPin.id;
+    navigate("map");
+    refreshMapPins();
+    selectMapPin(mapPin.id, false);
+    showToast("Map pin enhanced with visit photos");
   }
 
   function resetStarStudio() {
@@ -1845,18 +1931,49 @@
     revokeStarUrls();
     starState.script = null;
     starState.creating = false;
-    var placeInput = $("star-place-files");
+    starState.areas = [];
+    starState.areaNote = "";
+    var noteInput = $("star-area-note");
+    if (noteInput) noteInput.value = "";
     var selfieInput = $("star-selfie");
-    if (placeInput) placeInput.value = "";
     if (selfieInput) selfieInput.value = "";
-    onStarPlaceFiles([]);
     onStarSelfie(null);
     var progress = $("star-progress");
     var result = $("star-result");
     if (progress) progress.hidden = true;
     if (result) result.hidden = true;
-    updateStarCreateEnabled();
-    showToast("Studio reset");
+    renderStarStudio();
+    showToast("Ready for another invite");
+  }
+
+  function contributeIgPin() {
+    var input = $("map-ig-url");
+    var raw = (input && input.value.trim()) || "";
+    if (!raw) {
+      showToast("Paste an Instagram link first");
+      return;
+    }
+    var demo =
+      D.IG_DEMO_PLACES[state.customPins.length % D.IG_DEMO_PLACES.length];
+    var pin = Object.assign({}, demo, {
+      id: demo.id + "-" + Date.now().toString(36),
+      source: "instagram",
+      suggestedBy: "You",
+      contributedByYou: true,
+      igUrl: raw,
+      upvotes: 1,
+    });
+    state.customPins.push(pin);
+    state.placeStatus[pin.id] = "want";
+    state.mapIncludeCommunity = true;
+    state.mapSelectedPin = pin.id;
+    if (input) input.value = "";
+    saveDemoState();
+    syncBadges();
+    pushHistory("IG pin · " + pin.placeName);
+    refreshMapPins();
+    selectMapPin(pin.id, false);
+    showToast("Simulated pin from Instagram");
   }
 
   function renderDemoControls() {
@@ -2369,6 +2486,7 @@
       var chip = e.target.closest("[data-category]");
       if (!chip) return;
       state.category = chip.getAttribute("data-category");
+      state.homeFeedPage = 0;
       renderChips();
       renderHomeFeed(false);
     });
@@ -2426,6 +2544,11 @@
           navigate("star");
         } else if (action === "story-mode") {
           state.storyMode = actionEl.getAttribute("data-mode") || "read";
+          if (state.storyMode === "watch") {
+            state.watchedOnce = true;
+            saveDemoState();
+            syncBadges();
+          }
           if (state.activeStoryId) renderStory(state.activeStoryId);
         } else if (action === "toggle-save") {
           var saveId = actionEl.getAttribute("data-story-id");
@@ -2509,24 +2632,83 @@
       });
     });
 
-    document.querySelectorAll("[data-star-mode]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        setStarMode(btn.getAttribute("data-star-mode"));
+    var starStory = $("star-story");
+    if (starStory) {
+      starStory.addEventListener("change", function () {
+        starState.storyId = starStory.value;
+        starState.areas = [];
+        renderStarStudio();
       });
-    });
-    $("star-place").addEventListener("change", function () {
-      starState.placeId = $("star-place").value;
-    });
-    $("star-place-files").addEventListener("change", function (e) {
-      onStarPlaceFiles(e.target.files);
-    });
-    $("star-selfie").addEventListener("change", function (e) {
-      onStarSelfie(e.target.files && e.target.files[0]);
-    });
-    $("btn-star-create").addEventListener("click", createStarClip);
-    $("btn-star-voice").addEventListener("click", playStarVoice);
-    $("btn-star-share").addEventListener("click", shareStarClip);
-    $("btn-star-reset").addEventListener("click", resetStarStudio);
+    }
+    var areaNote = $("star-area-note");
+    if (areaNote) {
+      areaNote.addEventListener("input", function () {
+        starState.areaNote = areaNote.value;
+        updateStarCreateEnabled();
+      });
+    }
+    var goChips = $("go-area-chips");
+    if (goChips) {
+      goChips.addEventListener("click", function (e) {
+        var chip = e.target.closest("[data-go-area]");
+        if (!chip) return;
+        toggleGoArea(chip.getAttribute("data-go-area"));
+      });
+    }
+    var selfieInput = $("star-selfie");
+    if (selfieInput) {
+      selfieInput.addEventListener("change", function (e) {
+        onStarSelfie(e.target.files && e.target.files[0]);
+      });
+    }
+    var createBtn = $("btn-star-create");
+    if (createBtn) createBtn.addEventListener("click", createStarClip);
+    var voiceBtn = $("btn-star-voice");
+    if (voiceBtn) voiceBtn.addEventListener("click", playStarVoice);
+    var shareClipBtn = $("btn-star-share");
+    if (shareClipBtn) shareClipBtn.addEventListener("click", shareStarClip);
+    var visitBtn = $("btn-star-visit");
+    if (visitBtn) visitBtn.addEventListener("click", simulateFriendVisit);
+    var resetBtn = $("btn-star-reset");
+    if (resetBtn) resetBtn.addEventListener("click", resetStarStudio);
+
+    var nextHome = $("btn-home-next");
+    if (nextHome) {
+      nextHome.addEventListener("click", function () {
+        var stories = filterByCategory(getOrderedStories());
+        var pages = Math.ceil(stories.length / HOME_FEED_PAGE_SIZE) || 1;
+        if (nextHome.dataset.wrap === "1") state.homeFeedPage = 0;
+        else state.homeFeedPage = (state.homeFeedPage + 1) % pages;
+        renderHomeFeed(true);
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      });
+    }
+
+    var igBtn = $("btn-map-ig-pin");
+    if (igBtn) igBtn.addEventListener("click", contributeIgPin);
+    var addPinBtn = $("btn-add-pin");
+    if (addPinBtn) {
+      addPinBtn.addEventListener("click", function () {
+        var input = $("map-ig-url");
+        if (input && !input.value.trim()) {
+          input.value = "https://www.instagram.com/reel/demo-wonderwall/";
+        }
+        contributeIgPin();
+      });
+    }
+
+    var igShare = $("btn-share-instagram");
+    if (igShare) {
+      igShare.addEventListener("click", function () {
+        copyShareForApp("Instagram");
+      });
+    }
+    var ttShare = $("btn-share-tiktok");
+    if (ttShare) {
+      ttShare.addEventListener("click", function () {
+        copyShareForApp("TikTok");
+      });
+    }
 
     $("demo-time").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-day]");
@@ -2602,8 +2784,7 @@
       greeting: $("home-greeting"),
       hero: $("home-hero"),
       feed: $("home-feed"),
-      series: $("home-series"),
-      teasers: $("home-teasers"),
+      teasers: null,
       btnSearch: $("btn-search"),
       btnSearchClose: $("btn-search-close"),
       searchOverlay: $("search-overlay"),
