@@ -22,7 +22,7 @@
     activeSeriesId: null,
     activeStoryId: null,
     storyMode: "read",
-    mapFilter: "all",
+    mapFilters: [],
     mapSelectedPin: null,
     mapIncludeCommunity: false,
     mapMode: "explore",
@@ -38,6 +38,9 @@
     goTogetherDone: false,
     customPins: [],
     pinEnhancements: {},
+    reviewsLeft: 0,
+    storyTips: 0,
+    contributeSource: "instagram",
   };
 
   var els = {};
@@ -127,6 +130,9 @@
     if (saved.pinEnhancements && typeof saved.pinEnhancements === "object") {
       state.pinEnhancements = saved.pinEnhancements;
     }
+    if (Array.isArray(saved.mapFilters)) state.mapFilters = saved.mapFilters;
+    if (typeof saved.reviewsLeft === "number") state.reviewsLeft = saved.reviewsLeft;
+    if (typeof saved.storyTips === "number") state.storyTips = saved.storyTips;
   }
 
   function saveDemoState() {
@@ -147,6 +153,9 @@
       goTogetherDone: state.goTogetherDone,
       customPins: state.customPins,
       pinEnhancements: state.pinEnhancements,
+      mapFilters: state.mapFilters,
+      reviewsLeft: state.reviewsLeft,
+      storyTips: state.storyTips,
     });
   }
 
@@ -172,6 +181,9 @@
     state.goTogetherDone = false;
     state.customPins = [];
     state.pinEnhancements = {};
+    state.mapFilters = [];
+    state.reviewsLeft = 0;
+    state.storyTips = 0;
     state.homeFeedPage = 0;
     state.youPanel = "profile";
     state.saved = {};
@@ -314,12 +326,21 @@
           );
         }
         if (sec.type === "image") {
+          var figImg = sec.image || story.image;
           return (
             '<figure class="story-figure">' +
             '<div class="poster" style="background:' +
             (sec.colour || story.coverColor) +
             ';aspect-ratio:5/3;border-radius:18px;border:var(--outline);overflow:hidden">' +
-            C.makeCover(story.id + "-fig", sec.colour || story.coverColor, sec.motif || story.motif) +
+            (figImg
+              ? '<img src="' +
+                escapeAttr(figImg) +
+                '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"/>'
+              : C.makeCover(
+                  story.id + "-fig",
+                  sec.colour || story.coverColor,
+                  sec.motif || story.motif
+                )) +
             "</div>" +
             (sec.caption
               ? "<figcaption>" + escapeHtml(sec.caption) + "</figcaption>"
@@ -349,7 +370,11 @@
       '<div class="poster story-cover" style="background:' +
       story.coverColor +
       '">' +
-      C.makeCover(story.id + "-story", story.coverColor, story.motif) +
+      (story.image
+        ? '<img src="' +
+          escapeAttr(story.image) +
+          '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"/>'
+        : C.makeCover(story.id + "-story", story.coverColor, story.motif)) +
       "</div>" +
       '<button type="button" class="story-round-btn story-round-btn--back" data-action="back-series" data-series-id="' +
       story.seriesId +
@@ -1102,18 +1127,17 @@
   }
 
   function syncBadges() {
-    if (Object.keys(state.storiesOpened).length >= 3) earnBadge("reader");
-    if (state.watchedOnce) earnBadge("watcher");
-    if (state.sharedOnce) earnBadge("sharer");
-    if (state.goTogetherDone) earnBadge("go-together");
+    if (Object.keys(state.placeStatus).length >= 3) earnBadge("location-adder");
+    if (state.reviewsLeft >= 1) earnBadge("reviewer");
     if (
       state.customPins.length ||
       D.COMMUNITY_PINS.some(function (p) {
         return p.contributedByYou;
       })
     ) {
-      earnBadge("map-tip");
+      earnBadge("map-contributor");
     }
+    if (state.storyTips >= 1) earnBadge("story-tip");
   }
 
   function enrichCustomPin(p) {
@@ -1153,12 +1177,15 @@
         });
       return marked;
     }
-    var pins = D.getMapPins(state.persona, state.mapFilter, {
+    var pins = D.getMapPins(state.persona, state.mapFilters, {
       includeCommunity: state.mapIncludeCommunity,
     });
     if (state.mapIncludeCommunity) {
       customs.forEach(function (c) {
-        if (state.mapFilter === "all" || c.filter === state.mapFilter) {
+        if (
+          !state.mapFilters.length ||
+          state.mapFilters.indexOf(c.filter) !== -1
+        ) {
           pins.push(c);
         }
       });
@@ -1185,22 +1212,34 @@
   }
 
   function renderMapChips() {
-    var wrap = $("map-chips");
-    if (!wrap) return;
-    wrap.innerHTML = D.MAP_FILTERS.map(function (f) {
-      var active = f.id === state.mapFilter ? " chip--active" : "";
-      return (
-        '<button type="button" class="chip' +
-        active +
-        '" data-map-filter="' +
-        f.id +
-        '" role="tab" aria-selected="' +
-        (f.id === state.mapFilter) +
-        '">' +
-        escapeHtml(f.label) +
-        "</button>"
-      );
-    }).join("");
+    var allBtn = $("btn-map-filter-all");
+    var filterBtn = $("btn-map-filter-open");
+    var isAll = !state.mapFilters.length;
+    if (allBtn) allBtn.classList.toggle("map-mode-btn--active", isAll);
+    if (filterBtn) {
+      filterBtn.classList.toggle("map-mode-btn--active", !isAll);
+      filterBtn.textContent = isAll
+        ? "Filter"
+        : "Filter (" + state.mapFilters.length + ")";
+    }
+
+    var checks = $("map-filter-checks");
+    if (checks) {
+      checks.innerHTML = D.MAP_FILTERS.map(function (f) {
+        var on = state.mapFilters.indexOf(f.id) !== -1;
+        return (
+          '<label class="map-filter-check">' +
+          '<input type="checkbox" data-map-filter-opt="' +
+          escapeAttr(f.id) +
+          '"' +
+          (on ? " checked" : "") +
+          " />" +
+          "<span>" +
+          escapeHtml(f.label) +
+          "</span></label>"
+        );
+      }).join("");
+    }
 
     var cb = $("map-include-community");
     if (cb) {
@@ -1213,6 +1252,25 @@
     });
     var personalActions = $("map-personal-actions");
     if (personalActions) personalActions.hidden = state.mapMode !== "mine";
+  }
+
+  function setMapFilterPopOpen(open) {
+    var pop = $("map-filter-pop");
+    var btn = $("btn-map-filter-open");
+    if (pop) pop.hidden = !open;
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function applyMapFiltersFromChecks() {
+    var selected = [];
+    document.querySelectorAll("[data-map-filter-opt]").forEach(function (input) {
+      if (input.checked) selected.push(input.getAttribute("data-map-filter-opt"));
+    });
+    state.mapFilters = selected;
+    state.mapSelectedPin = null;
+    saveDemoState();
+    setMapFilterPopOpen(false);
+    refreshMapPins();
   }
 
   function renderMapSheet(pins) {
@@ -1237,27 +1295,39 @@
       else title.textContent = "Nearest to you";
     }
 
-    if (!pins.length) {
+    var listPins =
+      state.mapMode === "explore" ? pins.slice(0, 3) : pins.slice(0, 8);
+
+    if (!listPins.length) {
       row.innerHTML =
         '<p class="map-card-empty">' +
         (state.mapMode === "mine"
-          ? "No personal pins yet — mark Been / Want on Explore, or add from Instagram below."
+          ? "No personal pins yet — mark Been / Want on Explore, or contribute a link below."
           : "No pins in this filter.") +
         "</p>";
     } else {
-      row.innerHTML = pins
+      row.innerHTML = listPins
         .map(function (pin) {
           var active =
             state.mapSelectedPin === pin.id ? " map-mini-card--active" : "";
           var badges = "";
           if (pin.forYou) badges += '<span class="map-for-you">For you</span>';
-          if (pin.source === "community" || pin.source === "instagram") {
-            badges +=
-              '<span class="map-community-tag">' +
-              (pin.source === "instagram"
+          if (
+            pin.source === "community" ||
+            pin.source === "instagram" ||
+            pin.source === "tiktok" ||
+            pin.source === "gmaps"
+          ) {
+            var srcLabel =
+              pin.source === "instagram"
                 ? "Instagram"
-                : "Community · " + escapeHtml(pin.suggestedBy || "local")) +
-              "</span>";
+                : pin.source === "tiktok"
+                  ? "TikTok"
+                  : pin.source === "gmaps"
+                    ? "Google Maps"
+                    : "Community · " + escapeHtml(pin.suggestedBy || "local");
+            badges +=
+              '<span class="map-community-tag">' + srcLabel + "</span>";
           }
           if (state.placeStatus[pin.id] === "been") {
             badges += '<span class="map-status-tag">Been</span>';
@@ -1267,9 +1337,7 @@
           }
           return (
             '<button type="button" class="map-mini-card' +
-            (pin.source === "community" || pin.source === "instagram"
-              ? " map-mini-card--community"
-              : "") +
+            (pin.source === "wonderwall" ? "" : " map-mini-card--community") +
             active +
             '" data-action="select-map-pin" data-pin-id="' +
             pin.id +
@@ -1323,9 +1391,13 @@
         var sourceLine =
           selected.source === "instagram"
             ? "From Instagram · AI-simulated"
-            : selected.source === "community"
-              ? "Community · @" + (selected.suggestedBy || "local")
-              : "Wonderwall";
+            : selected.source === "tiktok"
+              ? "From TikTok · AI-simulated"
+              : selected.source === "gmaps"
+                ? "From Google Maps · AI-simulated"
+                : selected.source === "community"
+                  ? "Community · @" + (selected.suggestedBy || "local")
+                  : "Wonderwall";
         var enhance = state.pinEnhancements[selected.id];
         var thumb =
           selected.image || (enhance && enhance.photo)
@@ -1387,6 +1459,9 @@
               selected.id +
               '" data-status="">Clear</button>'
             : "") +
+          '<button type="button" class="btn btn--secondary" data-action="leave-tip" data-pin-id="' +
+          selected.id +
+          '">Leave a tip</button>' +
           "</div></div>";
       }
     }
@@ -1914,6 +1989,8 @@
       at: Date.now(),
     };
     state.placeStatus[mapPin.id] = "been";
+    state.reviewsLeft += 1;
+    state.storyTips += 1;
     state.mapIncludeCommunity = true;
     saveDemoState();
     syncBadges();
@@ -1946,34 +2023,103 @@
     showToast("Ready for another invite");
   }
 
+  function updateContributePlaceholder() {
+    var input = $("map-ig-url");
+    if (!input) return;
+    var src = state.contributeSource || "instagram";
+    input.placeholder =
+      src === "tiktok"
+        ? "https://www.tiktok.com/@…/video/…"
+        : src === "gmaps"
+          ? "https://maps.google.com/…"
+          : "https://www.instagram.com/reel/…";
+  }
+
   function contributeIgPin() {
     var input = $("map-ig-url");
     var raw = (input && input.value.trim()) || "";
+    var src = state.contributeSource || "instagram";
     if (!raw) {
-      showToast("Paste an Instagram link first");
+      showToast(
+        src === "tiktok"
+          ? "Paste a TikTok link first"
+          : src === "gmaps"
+            ? "Paste a Google Maps link first"
+            : "Paste an Instagram link first"
+      );
       return;
     }
     var demo =
       D.IG_DEMO_PLACES[state.customPins.length % D.IG_DEMO_PLACES.length];
+    var titlePrefix =
+      src === "tiktok"
+        ? "From TikTok — "
+        : src === "gmaps"
+          ? "From Google Maps — "
+          : "From Instagram — ";
     var pin = Object.assign({}, demo, {
-      id: demo.id + "-" + Date.now().toString(36),
-      source: "instagram",
+      id: src + "-" + Date.now().toString(36),
+      source: src,
+      title: titlePrefix + demo.placeName,
       suggestedBy: "You",
       contributedByYou: true,
-      igUrl: raw,
+      sourceUrl: raw,
+      story:
+        src === "gmaps"
+          ? "AI read the Maps place: " +
+            demo.address +
+            ". " +
+            (demo.story || "")
+          : demo.story,
       upvotes: 1,
     });
     state.customPins.push(pin);
     state.placeStatus[pin.id] = "want";
+    state.reviewsLeft += 1;
     state.mapIncludeCommunity = true;
     state.mapSelectedPin = pin.id;
     if (input) input.value = "";
     saveDemoState();
     syncBadges();
-    pushHistory("IG pin · " + pin.placeName);
+    pushHistory(src + " pin · " + pin.placeName);
     refreshMapPins();
     selectMapPin(pin.id, false);
-    showToast("Simulated pin from Instagram");
+    showToast(
+      src === "tiktok"
+        ? "Simulated pin from TikTok"
+        : src === "gmaps"
+          ? "Simulated pin from Google Maps"
+          : "Simulated pin from Instagram"
+    );
+  }
+
+  function leaveMapTip(pinId) {
+    var pin = resolvePinById(pinId) || D.getMapPinById(pinId);
+    if (!pin) {
+      showToast("Pick a pin first");
+      return;
+    }
+    state.pinEnhancements[pinId] = Object.assign(
+      {},
+      state.pinEnhancements[pinId] || {},
+      {
+        caption:
+          "Local tip: worth a stop — short queue, good light, and a story worth sharing.",
+        photo:
+          (state.pinEnhancements[pinId] &&
+            state.pinEnhancements[pinId].photo) ||
+          pin.image ||
+          "assets/photos/photo-hawker.jpg",
+        at: Date.now(),
+      }
+    );
+    state.reviewsLeft += 1;
+    saveDemoState();
+    syncBadges();
+    pushHistory("Tip · " + pin.placeName);
+    refreshMapPins();
+    selectMapPin(pinId, false);
+    showToast("Tip added to pin");
   }
 
   function renderDemoControls() {
@@ -2564,14 +2710,9 @@
           openShareSheet(actionEl.getAttribute("data-story-id"));
         } else if (action === "select-map-pin") {
           selectMapPin(actionEl.getAttribute("data-pin-id"), false);
+        } else if (action === "leave-tip") {
+          leaveMapTip(actionEl.getAttribute("data-pin-id"));
         }
-      }
-
-      var mapFilterBtn = e.target.closest("[data-map-filter]");
-      if (mapFilterBtn) {
-        state.mapFilter = mapFilterBtn.getAttribute("data-map-filter");
-        state.mapSelectedPin = null;
-        refreshMapPins();
       }
     });
 
@@ -2690,12 +2831,60 @@
     if (addPinBtn) {
       addPinBtn.addEventListener("click", function () {
         var input = $("map-ig-url");
+        var src = state.contributeSource || "instagram";
         if (input && !input.value.trim()) {
-          input.value = "https://www.instagram.com/reel/demo-wonderwall/";
+          input.value =
+            src === "tiktok"
+              ? "https://www.tiktok.com/@wonderwall/video/demo"
+              : src === "gmaps"
+                ? "https://maps.google.com/?q=demo"
+                : "https://www.instagram.com/reel/demo-wonderwall/";
         }
         contributeIgPin();
       });
     }
+
+    var filterAll = $("btn-map-filter-all");
+    if (filterAll) {
+      filterAll.addEventListener("click", function () {
+        state.mapFilters = [];
+        state.mapSelectedPin = null;
+        saveDemoState();
+        setMapFilterPopOpen(false);
+        refreshMapPins();
+      });
+    }
+    var filterOpen = $("btn-map-filter-open");
+    if (filterOpen) {
+      filterOpen.addEventListener("click", function () {
+        var pop = $("map-filter-pop");
+        setMapFilterPopOpen(!!(pop && pop.hidden));
+        renderMapChips();
+      });
+    }
+    var filterApply = $("btn-map-filter-apply");
+    if (filterApply) filterApply.addEventListener("click", applyMapFiltersFromChecks);
+    var filterClear = $("btn-map-filter-clear");
+    if (filterClear) {
+      filterClear.addEventListener("click", function () {
+        document.querySelectorAll("[data-map-filter-opt]").forEach(function (input) {
+          input.checked = false;
+        });
+      });
+    }
+
+    document.querySelectorAll("[data-contribute-source]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.contributeSource = btn.getAttribute("data-contribute-source") || "instagram";
+        document.querySelectorAll("[data-contribute-source]").forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle("contribute-tab--active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        updateContributePlaceholder();
+      });
+    });
+    updateContributePlaceholder();
 
     var igShare = $("btn-share-instagram");
     if (igShare) {

@@ -114,7 +114,22 @@
           <div class="map-screen">
             <div class="map-stage">
               <div id="map-canvas" class="map-canvas" role="application" aria-label="Singapore map"></div>
-              <div class="map-chips" id="map-chips" role="tablist" aria-label="Map categories"></div>
+              <div class="map-filter-bar" id="map-filter-bar">
+                <button type="button" class="map-mode-btn map-mode-btn--active" id="btn-map-filter-all" data-map-filter-all>
+                  All
+                </button>
+                <button type="button" class="map-mode-btn" id="btn-map-filter-open" aria-haspopup="dialog" aria-expanded="false">
+                  Filter
+                </button>
+              </div>
+              <div class="map-filter-pop" id="map-filter-pop" hidden role="dialog" aria-label="Map filters">
+                <p class="map-filter-pop__title">Categories</p>
+                <div id="map-filter-checks" class="map-filter-checks"></div>
+                <div class="map-filter-pop__actions">
+                  <button type="button" class="btn btn--ghost" id="btn-map-filter-clear">Clear</button>
+                  <button type="button" class="btn btn--primary" id="btn-map-filter-apply">Apply</button>
+                </div>
+              </div>
               <div class="map-mode-toggle" role="group" aria-label="Map mode">
                 <button type="button" class="map-mode-btn map-mode-btn--active" data-map-mode="explore" id="map-mode-explore">
                   Explore
@@ -133,7 +148,7 @@
                   <span>Community</span>
                 </label>
               </div>
-              <div class="map-card-row" id="map-card-row"></div>
+              <div class="map-card-list" id="map-card-row"></div>
               <div id="map-pin-preview" class="map-pin-preview" hidden></div>
               <div id="map-personal-actions" class="map-personal-actions" hidden>
                 <button type="button" class="btn btn--primary btn--block" id="btn-add-pin">
@@ -144,10 +159,21 @@
                 </button>
               </div>
               <div class="map-ig-contribute" id="map-ig-contribute">
-                <p class="field-label">Contribute from Instagram</p>
+                <p class="field-label">Contribute a place</p>
                 <p class="map-ig-contribute__hint">
-                  Paste a public reel or post link — Wonderwall AI simulates place, address, and story.
+                  Paste a link — Wonderwall AI simulates place, address, and story.
                 </p>
+                <div class="contribute-tabs" role="tablist" aria-label="Contribute source">
+                  <button type="button" class="contribute-tab contribute-tab--active" data-contribute-source="instagram" role="tab" aria-selected="true">
+                    Instagram
+                  </button>
+                  <button type="button" class="contribute-tab" data-contribute-source="tiktok" role="tab" aria-selected="false">
+                    TikTok
+                  </button>
+                  <button type="button" class="contribute-tab" data-contribute-source="gmaps" role="tab" aria-selected="false">
+                    Google Maps
+                  </button>
+                </div>
                 <input
                   type="url"
                   id="map-ig-url"
@@ -289,6 +315,28 @@
             <div id="you-panel-profile" class="you-panel">
               <h3 class="section-label">Badges</h3>
               <div id="profile-badges" class="badge-grid"></div>
+
+              <aside class="merch-ad" aria-label="Wonderwall merch">
+                <p class="merch-ad__eyebrow">XP perks</p>
+                <h3 class="merch-ad__title">Points → Wonderwall merch</h3>
+                <p class="merch-ad__copy">
+                  Demo only: explorer points can unlock tees, mugs, and totes. Earn map badges to climb.
+                </p>
+                <div class="merch-ad__grid" id="merch-ad-grid">
+                  <figure class="merch-card">
+                    <img src="assets/merch/merch-tee.jpg" alt="Wonderwall T-shirt" loading="lazy" />
+                    <figcaption>Tee · 400 XP</figcaption>
+                  </figure>
+                  <figure class="merch-card">
+                    <img src="assets/merch/merch-mug.jpg" alt="Wonderwall mug" loading="lazy" />
+                    <figcaption>Mug · 250 XP</figcaption>
+                  </figure>
+                  <figure class="merch-card">
+                    <img src="assets/merch/merch-tote.jpg" alt="Wonderwall tote" loading="lazy" />
+                    <figcaption>Tote · 320 XP</figcaption>
+                  </figure>
+                </div>
+              </aside>
 
               <h3 class="section-label">Places you contributed</h3>
               <div id="profile-contributed" class="profile-list"></div>
@@ -550,47 +598,25 @@
             Shuffle message
           </button>
 
-          <div class="share-actions">
-            <a
-              class="btn btn--primary share-actions__wa"
-              id="btn-share-whatsapp"
-              href="#"
-              target="_blank"
-              rel="noopener"
-              >WhatsApp</a
-            >
-            <a
-              class="btn btn--secondary share-actions__tg"
-              id="btn-share-telegram"
-              href="#"
-              target="_blank"
-              rel="noopener"
-              >Telegram</a
-            >
-          </div>
-          <div class="share-social" role="group" aria-label="Social apps">
-            <a
-              class="btn btn--ghost share-social__btn"
-              id="btn-share-facebook"
-              href="#"
-              target="_blank"
-              rel="noopener"
-              >Facebook</a
-            >
-            <button type="button" class="btn btn--ghost share-social__btn" id="btn-share-instagram">
-              Instagram
+          <div class="share-icon-row" role="group" aria-label="Share to apps">
+            <a class="share-icon share-icon--wa" id="btn-share-whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2c-5.46 0-9.91 4.43-9.91 9.88 0 1.74.46 3.45 1.32 4.95L2 22l5.3-1.38c1.45.79 3.08 1.21 4.74 1.21h.01c5.46 0 9.9-4.43 9.9-9.88C21.95 6.43 17.5 2 12.04 2zm5.78 14.09c-.24.68-1.4 1.25-1.94 1.33-.5.08-1.13.11-1.82-.11-.42-.14-.96-.31-1.66-.61-2.92-1.26-4.82-4.2-4.96-4.39-.14-.19-1.17-1.56-1.17-2.98 0-1.42.74-2.12 1-2.41.26-.29.57-.36.76-.36h.55c.17 0 .41-.07.64.49.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.31.38-.44.51-.14.14-.29.29-.12.56.17.28.74 1.22 1.59 1.97 1.09.97 2.01 1.27 2.29 1.41.28.14.45.12.61-.07.17-.19.71-.82.9-1.1.19-.28.38-.24.64-.14.26.1 1.66.78 1.95.92.28.14.47.21.54.33.07.12.07.68-.17 1.36z"/></svg>
+            </a>
+            <a class="share-icon share-icon--tg" id="btn-share-telegram" href="#" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.78 15.39 9.5 19.1c.4 0 .57-.17.78-.37l1.87-1.8 3.88 2.85c.71.39 1.22.19 1.41-.66l2.56-12.04h.01c.23-.98-.35-1.36-1.04-1.12L3.54 10.3c-.95.37-.93.89-.16 1.13l3.85 1.2 8.95-5.64c.42-.26.81-.12.49.16L9.78 15.39z"/></svg>
+            </a>
+            <a class="share-icon share-icon--fb" id="btn-share-facebook" href="#" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8.1h2.7l.4-3.1h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.5c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.5v3.1h2.6V22h3.4z"/></svg>
+            </a>
+            <button type="button" class="share-icon share-icon--ig" id="btn-share-instagram" aria-label="Instagram" title="Instagram">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9A4.5 4.5 0 0 1 16.5 21h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zm0 1.8A2.7 2.7 0 0 0 4.8 7.5v9a2.7 2.7 0 0 0 2.7 2.7h9a2.7 2.7 0 0 0 2.7-2.7v-9a2.7 2.7 0 0 0-2.7-2.7h-9zm9.7 1.3a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zM12 7.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></svg>
             </button>
-            <button type="button" class="btn btn--ghost share-social__btn" id="btn-share-tiktok">
-              TikTok
+            <button type="button" class="share-icon share-icon--tt" id="btn-share-tiktok" aria-label="TikTok" title="TikTok">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.5 3c.4 2.1 1.7 3.6 3.8 3.9v2.3c-1.3-.05-2.5-.45-3.5-1.1v6.3c0 3.2-2.5 5.5-5.6 5.5S3.6 17.6 3.6 14.4c0-3.1 2.4-5.4 5.5-5.5.3 0 .6 0 .9.1v2.5c-.3-.1-.5-.1-.8-.1-1.7 0-3 1.3-3 3s1.4 3 3.1 3 2.9-1.2 2.9-3V3h2.3z"/></svg>
             </button>
-            <a
-              class="btn btn--ghost share-social__btn"
-              id="btn-share-linkedin"
-              href="#"
-              target="_blank"
-              rel="noopener"
-              >LinkedIn</a
-            >
+            <a class="share-icon share-icon--li" id="btn-share-linkedin" href="#" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.3 9.3H3.6V20h2.7V9.3zM4.9 4c-.9 0-1.6.7-1.6 1.6S4 7.2 4.9 7.2s1.6-.7 1.6-1.6S5.8 4 4.9 4zM20.4 13.2c0-2.7-1.4-4.4-3.9-4.4-1.2 0-2.2.6-2.7 1.5h-.1V9.3h-2.6c0 .5-.1 10.7-.1 10.7h2.6v-6c0-.3 0-.7.1-.9.3-.7.9-1.4 2-1.4 1.4 0 2 1.1 2 2.7V20h2.7v-6.8z"/></svg>
+            </a>
           </div>
           <div class="share-actions share-actions--secondary">
             <button type="button" class="btn btn--ghost" id="btn-share-native" hidden>

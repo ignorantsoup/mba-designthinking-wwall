@@ -547,6 +547,7 @@ window.WonderwallData = (function () {
           motif: "hdb",
           colour: "#FF8DB8",
           caption: "Corridor light hits different at 7pm.",
+          image: "assets/photos/photo-hdb.jpg",
         },
         {
           type: "text",
@@ -583,6 +584,7 @@ window.WonderwallData = (function () {
           motif: "noodle",
           colour: "#FF5A4D",
           caption: "Steam > filter. Always.",
+          image: "assets/photos/photo-hawker.jpg",
         },
         {
           type: "text",
@@ -856,7 +858,6 @@ window.WonderwallData = (function () {
   const MAP_USER = { lat: 1.2966, lng: 103.8502, label: "You are here" };
 
   const MAP_FILTERS = [
-    { id: "all", label: "All" },
     { id: "makan", label: "Great Makan in Hidden Spots" },
     { id: "heritage", label: "Heritage and Monuments" },
   ];
@@ -1085,11 +1086,20 @@ window.WonderwallData = (function () {
     });
   }
 
-  function getMapPins(personaId, filterId, opts) {
-    var filter = filterId || "all";
+  function pinMatchesFilters(p, filters) {
+    if (!filters || !filters.length) return true;
+    return filters.indexOf(p.filter) !== -1;
+  }
+
+  function getMapPins(personaId, filterIdOrList, opts) {
+    var filters = Array.isArray(filterIdOrList)
+      ? filterIdOrList
+      : !filterIdOrList || filterIdOrList === "all"
+        ? []
+        : [filterIdOrList];
     var includeCommunity = opts && opts.includeCommunity;
     var ww = MAP_PINS.filter(function (p) {
-      return filter === "all" || p.filter === filter;
+      return pinMatchesFilters(p, filters);
     }).map(function (p) {
       return enrichPin(p, personaId);
     });
@@ -1102,7 +1112,7 @@ window.WonderwallData = (function () {
     if (!includeCommunity) return ww;
 
     var community = COMMUNITY_PINS.filter(function (p) {
-      return filter === "all" || p.filter === filter;
+      return pinMatchesFilters(p, filters);
     }).map(function (p) {
       return enrichPin(p, personaId);
     });
@@ -1146,34 +1156,49 @@ window.WonderwallData = (function () {
 
   const BADGES = [
     {
-      id: "reader",
-      title: "Page turner",
-      desc: "Read 3 Wonderwall stories",
-      icon: "◉",
+      id: "location-adder",
+      title: "Pin planter",
+      desc: "Mark 3 places as been or want-to-go",
+      icon: "⌖",
     },
     {
-      id: "watcher",
-      title: "Screen lingerer",
-      desc: "Watch a story or a Go Together clip",
-      icon: "▷",
+      id: "reviewer",
+      title: "Local reviewer",
+      desc: "Leave a visit note or tip on a map pin",
+      icon: "✎",
     },
     {
-      id: "sharer",
-      title: "Passer of secrets",
-      desc: "Share once to a friend or feed",
+      id: "map-contributor",
+      title: "Link dropper",
+      desc: "Contribute a place from IG, TikTok, or Maps",
       icon: "↗",
     },
     {
-      id: "go-together",
-      title: "Go Together",
-      desc: "Invite a friend with a clip",
-      icon: "⊕",
+      id: "story-tip",
+      title: "Story scout",
+      desc: "Add useful map info tied to a Wonderwall story",
+      icon: "◎",
+    },
+  ];
+
+  const MERCH_ITEMS = [
+    {
+      id: "tee",
+      title: "Wonderwall tee",
+      xp: 400,
+      image: "assets/merch/merch-tee.jpg",
     },
     {
-      id: "map-tip",
-      title: "Map tipper",
-      desc: "Drop a tip or Instagram place on the map",
-      icon: "✎",
+      id: "mug",
+      title: "Wonderwall mug",
+      xp: 250,
+      image: "assets/merch/merch-mug.jpg",
+    },
+    {
+      id: "tote",
+      title: "Wonderwall tote",
+      xp: 320,
+      image: "assets/merch/merch-tote.jpg",
     },
   ];
 
@@ -1463,6 +1488,7 @@ window.WonderwallData = (function () {
     IG_DEMO_PLACES: IG_DEMO_PLACES,
     EXPLORER_LEVELS: EXPLORER_LEVELS,
     BADGES: BADGES,
+    MERCH_ITEMS: MERCH_ITEMS,
     LEADERBOARD_PEOPLE: LEADERBOARD_PEOPLE,
     LEADERBOARD_TEAMS: LEADERBOARD_TEAMS,
     ACTIVE_CHALLENGE: ACTIVE_CHALLENGE,
