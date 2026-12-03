@@ -449,7 +449,10 @@
       '" aria-label="Save">' +
       (saved ? "Saved" : "Save") +
       "</button>" +
-      "</div>";
+      "</div>" +
+      '<button type="button" class="btn btn--secondary btn--block share-influencer-cta" data-action="go-together-story" data-story-id="' +
+      story.id +
+      '">Share it like I\'m an influencer</button>';
   }
 
   function whatNextHtml(storyId) {
@@ -650,6 +653,8 @@
     if (nativeBtn) {
       nativeBtn.hidden = !(navigator.share && typeof navigator.share === "function");
     }
+    var influencerBtn = $("btn-share-influencer");
+    if (influencerBtn) influencerBtn.hidden = false;
     openSheet("share-sheet");
     applyShareMessage(pickShareIndex(shareState.messageIndex), true);
     state.sharedOnce = true;
@@ -665,11 +670,26 @@
     if (nativeBtn) {
       nativeBtn.hidden = !(navigator.share && typeof navigator.share === "function");
     }
+    var influencerBtn = $("btn-share-influencer");
+    if (influencerBtn) influencerBtn.hidden = true;
     openSheet("share-sheet");
     applyShareMessage(pickShareIndex(shareState.messageIndex), true);
     state.sharedOnce = true;
     saveDemoState();
     syncBadges();
+  }
+
+  function openGoTogetherWithStory(storyId) {
+    if (!storyId || !D.getStoryById(storyId)) {
+      showToast("Pick a story first");
+      return;
+    }
+    closeSheet("share-sheet");
+    starState.storyId = storyId;
+    starState.areas = [];
+    navigate("star");
+    renderStarStudio();
+    showToast("Story ready in Go Together");
   }
 
   function shuffleShareMessage() {
@@ -2746,6 +2766,8 @@
           showToast(state.saved[saveId] ? "Saved" : "Removed from saved");
         } else if (action === "share-story") {
           openShareSheet(actionEl.getAttribute("data-story-id"));
+        } else if (action === "go-together-story") {
+          openGoTogetherWithStory(actionEl.getAttribute("data-story-id"));
         } else if (action === "select-map-pin") {
           selectMapPin(actionEl.getAttribute("data-pin-id"), false);
         } else if (action === "leave-tip") {
@@ -2765,6 +2787,12 @@
     $("btn-share-shuffle").addEventListener("click", shuffleShareMessage);
     $("btn-share-copy").addEventListener("click", copyShareLink);
     $("btn-share-native").addEventListener("click", nativeShareStory);
+    var influencerShareBtn = $("btn-share-influencer");
+    if (influencerShareBtn) {
+      influencerShareBtn.addEventListener("click", function () {
+        openGoTogetherWithStory(shareState.storyId);
+      });
+    }
     $("share-message").addEventListener("input", function () {
       if (shareState.mode !== "mymap" && !shareState.storyId) return;
       updateShareActionLinks($("share-message").value);

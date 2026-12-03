@@ -1859,6 +1859,20 @@ button {
   margin-top: 10px;
 }
 
+.share-influencer-cta {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+#view-story .share-influencer-cta {
+  margin: 0 16px 16px;
+  width: calc(100% - 32px);
+}
+
+.share-influencer-cta[hidden] {
+  display: none !important;
+}
+
 .contribute-tabs {
   display: flex;
   gap: 6px;
