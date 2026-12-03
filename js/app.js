@@ -135,6 +135,12 @@
     if (typeof saved.storyTips === "number") state.storyTips = saved.storyTips;
   }
 
+  function bootstrapMyMapSeeds() {
+    var before = Object.keys(state.placeStatus).length;
+    ensureMyMapSeedStatus();
+    if (Object.keys(state.placeStatus).length !== before) saveDemoState();
+  }
+
   function saveDemoState() {
     writeJson(STORAGE_DEMO, {
       persona: state.persona,
@@ -186,6 +192,8 @@
     state.storyTips = 0;
     state.homeFeedPage = 0;
     state.youPanel = "profile";
+    ensureMyMapSeedStatus();
+    saveDemoState();
     state.saved = {};
     state.category = "all";
     closeSheet("demo-sheet");
@@ -730,6 +738,7 @@
     state.mapSelectedPin = null;
     navigate("map");
     refreshMapPins();
+    focusMapForMode();
   }
 
   function $(id) {
@@ -1150,9 +1159,42 @@
     });
   }
 
+  function mapOrigin() {
+    return state.mapMode === "mine" ? D.MY_MAP_CENTER : D.MAP_USER;
+  }
+
+  function ensureMyMapSeedStatus() {
+    var defaults = D.getMyMapSeedDefaults();
+    var seedIds = Object.keys(defaults);
+    var anySeeded = seedIds.some(function (id) {
+      return !!state.placeStatus[id];
+    });
+    if (anySeeded) return;
+    seedIds.forEach(function (id) {
+      state.placeStatus[id] = defaults[id];
+    });
+  }
+
+  function focusMapForMode() {
+    if (!mapState.map) return;
+    var origin = mapOrigin();
+    var zoom = state.mapMode === "mine" ? 13 : 15;
+    mapState.map.setView([origin.lat, origin.lng], zoom, {
+      animate: !reduceMotion,
+    });
+    if (mapState.youMarker) {
+      mapState.youMarker.setLatLng([origin.lat, origin.lng]);
+      mapState.youMarker.setTooltipContent(
+        origin.label || "You are here"
+      );
+    }
+  }
+
   function getVisibleMapPins() {
     var customs = (state.customPins || []).map(enrichCustomPin);
     if (state.mapMode === "mine") {
+      ensureMyMapSeedStatus();
+      var origin = D.MY_MAP_CENTER;
       var marked = D.getAllPlaces()
         .concat(customs)
         .filter(function (p) {
@@ -1160,14 +1202,9 @@
         })
         .map(function (p) {
           return Object.assign({}, p, {
-            distanceKm: D.haversineKm(
-              D.MAP_USER.lat,
-              D.MAP_USER.lng,
-              p.lat,
-              p.lng
-            ),
+            distanceKm: D.haversineKm(origin.lat, origin.lng, p.lat, p.lng),
             distanceLabel: D.formatDistance(
-              D.haversineKm(D.MAP_USER.lat, D.MAP_USER.lng, p.lat, p.lng)
+              D.haversineKm(origin.lat, origin.lng, p.lat, p.lng)
             ),
             personalStatus: state.placeStatus[p.id],
           });
@@ -2752,6 +2789,7 @@
         state.mapMode = btn.getAttribute("data-map-mode") || "explore";
         state.mapSelectedPin = null;
         refreshMapPins();
+        focusMapForMode();
       });
     });
     var shareMyMapBtn = $("btn-share-my-map");
@@ -3004,6 +3042,7 @@
   function init() {
     cacheEls();
     loadDemoState();
+    bootstrapMyMapSeeds();
     bindEvents();
     applyRoute();
     renderAll({ animateFeed: false });

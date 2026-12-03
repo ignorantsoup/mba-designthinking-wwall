@@ -854,8 +854,15 @@ window.WonderwallData = (function () {
     return byPersona[day] || byPersona[1];
   }
 
-  /** Simulated “you are here” — SMU / City Hall */
+  /** Simulated “you are here” — SMU / City Hall (Explore) */
   const MAP_USER = { lat: 1.2966, lng: 103.8502, label: "You are here" };
+
+  /** My map starts at East Coast Park */
+  const MY_MAP_CENTER = {
+    lat: 1.301,
+    lng: 103.9123,
+    label: "You are here · East Coast Park",
+  };
 
   const MAP_FILTERS = [
     { id: "makan", label: "Great Makan in Hidden Spots" },
@@ -863,7 +870,55 @@ window.WonderwallData = (function () {
   ];
 
   /**
-   * Map pins — no story links yet (stage 3).
+   * Seeded personal pins near East Coast Park — My map only (not Explore).
+   */
+  const MY_MAP_SEED_PINS = [
+    {
+      id: "ecp-area-c-stretch",
+      filter: "heritage",
+      motif: "bus",
+      coverColor: COLOURS.mint,
+      placeName: "East Coast Park Area C",
+      title: "Park stretch for a slow sunset walk",
+      lat: 1.3012,
+      lng: 103.9141,
+      preferredBy: [],
+      image: "assets/photos/photo-esplanade.jpg",
+      personalOnly: true,
+      seedStatus: "been",
+    },
+    {
+      id: "ecp-lagoon-food-village",
+      filter: "makan",
+      motif: "noodle",
+      coverColor: COLOURS.coral,
+      placeName: "East Coast Lagoon Food Village",
+      title: "Lagoon makan after the park loop",
+      lat: 1.3069,
+      lng: 103.9318,
+      preferredBy: [],
+      image: "assets/photos/photo-hawker.jpg",
+      personalOnly: true,
+      seedStatus: "want",
+    },
+    {
+      id: "ecp-bedok-jetty",
+      filter: "heritage",
+      motif: "bus",
+      coverColor: COLOURS.sky,
+      placeName: "Bedok Jetty",
+      title: "Coastal walk out to the jetty tip",
+      lat: 1.3164,
+      lng: 103.9462,
+      preferredBy: [],
+      image: "assets/photos/photo-bus.jpg",
+      personalOnly: true,
+      seedStatus: "been",
+    },
+  ];
+
+  /**
+   * Map pins — Explore / Wonderwall.
    * preferredBy: personas that treat this pin as “For you”.
    */
   const MAP_PINS = [
@@ -1128,6 +1183,9 @@ window.WonderwallData = (function () {
       MAP_PINS.find(function (p) {
         return p.id === id;
       }) ||
+      MY_MAP_SEED_PINS.find(function (p) {
+        return p.id === id;
+      }) ||
       COMMUNITY_PINS.find(function (p) {
         return p.id === id;
       }) ||
@@ -1138,11 +1196,37 @@ window.WonderwallData = (function () {
   function getAllPlaces() {
     return MAP_PINS.map(function (p) {
       return enrichPin(Object.assign({ source: "wonderwall" }, p), null);
-    }).concat(
-      COMMUNITY_PINS.map(function (p) {
-        return enrichPin(p, null);
-      })
-    );
+    })
+      .concat(
+        MY_MAP_SEED_PINS.map(function (p) {
+          return enrichPin(
+            Object.assign({ source: "wonderwall", personalOnly: true }, p),
+            null
+          );
+        })
+      )
+      .concat(
+        COMMUNITY_PINS.map(function (p) {
+          return enrichPin(p, null);
+        })
+      );
+  }
+
+  function getMyMapSeedPins() {
+    return MY_MAP_SEED_PINS.map(function (p) {
+      return enrichPin(
+        Object.assign({ source: "wonderwall", personalOnly: true }, p),
+        null
+      );
+    });
+  }
+
+  function getMyMapSeedDefaults() {
+    var out = {};
+    MY_MAP_SEED_PINS.forEach(function (p) {
+      out[p.id] = p.seedStatus || "want";
+    });
+    return out;
   }
 
   /** Gamification — explorer levels */
@@ -1466,9 +1550,13 @@ window.WonderwallData = (function () {
     fillShareMessage: fillShareMessage,
     getNextSteps: getNextSteps,
     MAP_USER: MAP_USER,
+    MY_MAP_CENTER: MY_MAP_CENTER,
+    MY_MAP_SEED_PINS: MY_MAP_SEED_PINS,
     MAP_FILTERS: MAP_FILTERS,
     MAP_PINS: MAP_PINS,
     COMMUNITY_PINS: COMMUNITY_PINS,
+    getMyMapSeedPins: getMyMapSeedPins,
+    getMyMapSeedDefaults: getMyMapSeedDefaults,
     getStoryById: getStoryById,
     getSeriesById: getSeriesById,
     getSeriesEpisodes: getSeriesEpisodes,
