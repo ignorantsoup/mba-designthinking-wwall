@@ -1654,6 +1654,7 @@
 
       mapState.map.invalidateSize();
       refreshMapPins();
+      focusMapForMode();
     });
   }
 
