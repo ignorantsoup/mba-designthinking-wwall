@@ -427,7 +427,6 @@
       '<div class="story-layer" id="story-layer-read"' +
       (mode === "read" ? "" : " hidden") +
       ">" +
-      sectionsHtml +
       '<details class="key-location">' +
       '<summary aria-expanded="false">' +
       '<span class="key-location__label">Key Location Information</span>' +
@@ -437,6 +436,7 @@
       "</svg></span></summary><p>" +
       escapeHtml(story.goDeeper || "") +
       "</p></details>" +
+      sectionsHtml +
       whatNextHtml(story.id) +
       "</div>" +
       '<div class="story-layer" id="story-layer-watch"' +
