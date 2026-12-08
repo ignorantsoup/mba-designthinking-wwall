@@ -850,6 +850,29 @@ button {
   color: var(--color-ink);
 }
 
+.fab--map-add {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  left: auto;
+  z-index: 6;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: var(--color-sun);
+  color: var(--color-ink);
+  box-shadow: var(--shadow);
+}
+
+.fab--map-add:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+
+.fab--map-add[hidden] {
+  display: none !important;
+}
+
 /* On map: keep FABs on the map stage so they never cover the sheet title/cards */
 .app:has(.main--map) .fab--demo,
 .app:has(.main--map) .fab--feedback {
@@ -1859,18 +1882,45 @@ button {
   margin-top: 10px;
 }
 
-.share-influencer-cta {
+.share-influencer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 12px;
+}
+
+#view-story .share-influencer-row {
+  margin: 0 16px 16px;
+}
+
+.share-influencer-cta {
+  flex: 1;
+  margin-top: 0;
   font-size: 14px;
 }
 
-#view-story .share-influencer-cta {
-  margin: 0 16px 16px;
-  width: calc(100% - 32px);
+.share-influencer-row[hidden] {
+  display: none !important;
 }
 
-.share-influencer-cta[hidden] {
-  display: none !important;
+.info-icon-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 2px 2px 0 var(--color-ink);
+  padding: 0;
+}
+
+.info-icon-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--color-ink);
 }
 
 .contribute-tabs {

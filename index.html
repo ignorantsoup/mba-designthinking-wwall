@@ -138,6 +138,17 @@
                   My map
                 </button>
               </div>
+              <button
+                type="button"
+                class="fab fab--map-add"
+                id="btn-map-add-place"
+                hidden
+                aria-label="Add a place to my map"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                </svg>
+              </button>
             </div>
             <div class="map-sheet" id="map-sheet">
               <div class="sheet__handle" aria-hidden="true"></div>
@@ -159,31 +170,38 @@
                 </button>
               </div>
               <div class="map-ig-contribute" id="map-ig-contribute">
-                <p class="field-label">Contribute a place</p>
+                <p class="field-label">Import / Export places from/to Google Maps</p>
                 <p class="map-ig-contribute__hint">
-                  Paste a link — Wonderwall AI simulates place, address, and story.
+                  Demo only — simulate bringing saved places in, or packing your Wonderwall pins out.
                 </p>
-                <div class="contribute-tabs" role="tablist" aria-label="Contribute source">
-                  <button type="button" class="contribute-tab contribute-tab--active" data-contribute-source="instagram" role="tab" aria-selected="true">
-                    Instagram
+                <div class="contribute-tabs" role="tablist" aria-label="Google Maps sync">
+                  <button type="button" class="contribute-tab contribute-tab--active" data-gmaps-mode="import" role="tab" aria-selected="true">
+                    Import
                   </button>
-                  <button type="button" class="contribute-tab" data-contribute-source="tiktok" role="tab" aria-selected="false">
-                    TikTok
-                  </button>
-                  <button type="button" class="contribute-tab" data-contribute-source="gmaps" role="tab" aria-selected="false">
-                    Google Maps
+                  <button type="button" class="contribute-tab" data-gmaps-mode="export" role="tab" aria-selected="false">
+                    Export
                   </button>
                 </div>
-                <input
-                  type="url"
-                  id="map-ig-url"
-                  class="text-input"
-                  placeholder="https://www.instagram.com/reel/…"
-                  autocomplete="off"
-                />
-                <button type="button" class="btn btn--secondary btn--block" id="btn-map-ig-pin">
-                  Turn link into a map pin
-                </button>
+                <div id="gmaps-import-panel">
+                  <input
+                    type="url"
+                    id="map-ig-url"
+                    class="text-input"
+                    placeholder="https://maps.google.com/… or Maps share link"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn--secondary btn--block" id="btn-map-ig-pin">
+                    Import from Google Maps
+                  </button>
+                </div>
+                <div id="gmaps-export-panel" hidden>
+                  <p class="map-ig-contribute__hint">
+                    Export your been / want-to-go pins as a simulated Google Maps list.
+                  </p>
+                  <button type="button" class="btn btn--secondary btn--block" id="btn-map-gmaps-export">
+                    Export places to Google Maps
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -618,21 +636,103 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.3 9.3H3.6V20h2.7V9.3zM4.9 4c-.9 0-1.6.7-1.6 1.6S4 7.2 4.9 7.2s1.6-.7 1.6-1.6S5.8 4 4.9 4zM20.4 13.2c0-2.7-1.4-4.4-3.9-4.4-1.2 0-2.2.6-2.7 1.5h-.1V9.3h-2.6c0 .5-.1 10.7-.1 10.7h2.6v-6c0-.3 0-.7.1-.9.3-.7.9-1.4 2-1.4 1.4 0 2 1.1 2 2.7V20h2.7v-6.8z"/></svg>
             </a>
           </div>
-          <button
-            type="button"
-            class="btn btn--secondary btn--block share-influencer-cta"
-            id="btn-share-influencer"
-            hidden
-          >
-            Share it like I'm an influencer
-          </button>
-          <div class="share-actions share-actions--secondary">
-            <button type="button" class="btn btn--ghost" id="btn-share-native" hidden>
-              Share…
+          <div class="share-influencer-row" id="share-influencer-row" hidden>
+            <button
+              type="button"
+              class="btn btn--secondary btn--block share-influencer-cta"
+              id="btn-share-influencer"
+            >
+              Share it like I'm an influencer
             </button>
+            <button
+              type="button"
+              class="info-icon-btn"
+              id="btn-influencer-info"
+              aria-label="What does Share it like I'm an influencer do?"
+              title="About this"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2" />
+                <path d="M12 10.5v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="12" cy="7.5" r="1.2" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+          <div class="share-actions share-actions--secondary">
             <button type="button" class="btn btn--ghost" id="btn-share-copy">Copy link</button>
             <button type="button" class="btn btn--ghost" data-close="share-sheet">Close</button>
           </div>
+        </div>
+      </div>
+
+      <div
+        id="influencer-info-sheet"
+        class="sheet"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="influencer-info-title"
+      >
+        <div class="sheet__backdrop" data-close="influencer-info-sheet"></div>
+        <div class="sheet__panel">
+          <div class="sheet__handle" aria-hidden="true"></div>
+          <h2 id="influencer-info-title" class="sheet__title">Share like an influencer</h2>
+          <p class="map-ig-contribute__hint" style="margin-bottom:14px">
+            Opens Together with this story already selected. Add your name, pick spots to wander,
+            drop a selfie, and Wonderwall simulates a short “let’s check this out” invite clip you can share.
+          </p>
+          <button type="button" class="btn btn--primary btn--block" data-close="influencer-info-sheet">
+            Got it
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="add-place-sheet"
+        class="sheet"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-place-title"
+      >
+        <div class="sheet__backdrop" data-close="add-place-sheet"></div>
+        <div class="sheet__panel">
+          <div class="sheet__handle" aria-hidden="true"></div>
+          <h2 id="add-place-title" class="sheet__title">Add a place</h2>
+          <p class="map-ig-contribute__hint" style="margin-bottom:12px">
+            Demo only — drop a personal pin near you on My map.
+          </p>
+          <label class="field-label" for="add-place-name">Place name</label>
+          <input
+            type="text"
+            id="add-place-name"
+            class="text-input"
+            maxlength="80"
+            placeholder="e.g. Quiet bench by the lagoon"
+            autocomplete="off"
+          />
+          <label class="field-label" for="add-place-note">Note (optional)</label>
+          <input
+            type="text"
+            id="add-place-note"
+            class="text-input"
+            maxlength="120"
+            placeholder="Why it’s on your map"
+            autocomplete="off"
+          />
+          <p class="field-label">Status</p>
+          <div class="segmented" id="add-place-status" role="group" aria-label="Place status">
+            <button type="button" class="segmented__btn segmented__btn--active" data-add-status="want">
+              Want to go
+            </button>
+            <button type="button" class="segmented__btn" data-add-status="been">Been</button>
+          </div>
+          <button type="button" class="btn btn--primary btn--block" id="btn-add-place-save" style="margin-top:14px">
+            Add to my map
+          </button>
+          <button type="button" class="btn btn--ghost btn--block" data-close="add-place-sheet">
+            Cancel
+          </button>
         </div>
       </div>
 

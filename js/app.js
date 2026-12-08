@@ -40,7 +40,9 @@
     pinEnhancements: {},
     reviewsLeft: 0,
     storyTips: 0,
-    contributeSource: "instagram",
+    contributeSource: "gmaps",
+    gmapsMode: "import",
+    addPlaceStatus: "want",
   };
 
   var els = {};
@@ -450,9 +452,16 @@
       (saved ? "Saved" : "Save") +
       "</button>" +
       "</div>" +
+      '<div class="share-influencer-row">' +
       '<button type="button" class="btn btn--secondary btn--block share-influencer-cta" data-action="go-together-story" data-story-id="' +
       story.id +
-      '">Share it like I\'m an influencer</button>';
+      '">Share it like I\'m an influencer</button>' +
+      '<button type="button" class="info-icon-btn" data-action="influencer-info" aria-label="What does Share it like I\'m an influencer do?" title="About this">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2" />' +
+      '<path d="M12 10.5v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />' +
+      '<circle cx="12" cy="7.5" r="1.2" fill="currentColor" />' +
+      "</svg></button></div>";
   }
 
   function whatNextHtml(storyId) {
@@ -649,12 +658,8 @@
     shareState.mode = "story";
     shareState.storyId = storyId;
     renderSharePreview(story);
-    var nativeBtn = $("btn-share-native");
-    if (nativeBtn) {
-      nativeBtn.hidden = !(navigator.share && typeof navigator.share === "function");
-    }
-    var influencerBtn = $("btn-share-influencer");
-    if (influencerBtn) influencerBtn.hidden = false;
+    var influencerRow = $("share-influencer-row");
+    if (influencerRow) influencerRow.hidden = false;
     openSheet("share-sheet");
     applyShareMessage(pickShareIndex(shareState.messageIndex), true);
     state.sharedOnce = true;
@@ -666,12 +671,8 @@
     shareState.mode = "mymap";
     shareState.storyId = null;
     renderSharePreview(null);
-    var nativeBtn = $("btn-share-native");
-    if (nativeBtn) {
-      nativeBtn.hidden = !(navigator.share && typeof navigator.share === "function");
-    }
-    var influencerBtn = $("btn-share-influencer");
-    if (influencerBtn) influencerBtn.hidden = true;
+    var influencerRow = $("share-influencer-row");
+    if (influencerRow) influencerRow.hidden = true;
     openSheet("share-sheet");
     applyShareMessage(pickShareIndex(shareState.messageIndex), true);
     state.sharedOnce = true;
@@ -729,28 +730,6 @@
       showToast(text);
     }
     document.body.removeChild(ta);
-  }
-
-  function nativeShareStory() {
-    if (shareState.mode !== "mymap" && !shareState.storyId) return;
-    if (!navigator.share) return;
-    var story =
-      shareState.mode === "story" ? D.getStoryById(shareState.storyId) : null;
-    var message = ($("share-message") && $("share-message").value) || "";
-    navigator
-      .share({
-        title:
-          shareState.mode === "mymap"
-            ? "My Singapore map"
-            : story
-              ? story.title
-              : "Wonderwall",
-        text: message,
-        url: shareLinkForMode(),
-      })
-      .catch(function () {
-        /* user cancelled */
-      });
   }
 
   function openMyMapMode() {
@@ -1309,6 +1288,8 @@
     });
     var personalActions = $("map-personal-actions");
     if (personalActions) personalActions.hidden = state.mapMode !== "mine";
+    var addFab = $("btn-map-add-place");
+    if (addFab) addFab.hidden = state.mapMode !== "mine";
   }
 
   function setMapFilterPopOpen(open) {
@@ -1359,7 +1340,7 @@
       row.innerHTML =
         '<p class="map-card-empty">' +
         (state.mapMode === "mine"
-          ? "No personal pins yet — mark Been / Want on Explore, or contribute a link below."
+          ? "No personal pins yet — mark Been / Want on Explore, tap +, or import from Google Maps."
           : "No pins in this filter.") +
         "</p>";
     } else {
@@ -2081,54 +2062,42 @@
     showToast("Ready for another invite");
   }
 
-  function updateContributePlaceholder() {
+  function updateGmapsPanels() {
+    var mode = state.gmapsMode || "import";
+    var importPanel = $("gmaps-import-panel");
+    var exportPanel = $("gmaps-export-panel");
+    if (importPanel) importPanel.hidden = mode !== "import";
+    if (exportPanel) exportPanel.hidden = mode !== "export";
+    document.querySelectorAll("[data-gmaps-mode]").forEach(function (btn) {
+      var on = btn.getAttribute("data-gmaps-mode") === mode;
+      btn.classList.toggle("contribute-tab--active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
     var input = $("map-ig-url");
-    if (!input) return;
-    var src = state.contributeSource || "instagram";
-    input.placeholder =
-      src === "tiktok"
-        ? "https://www.tiktok.com/@…/video/…"
-        : src === "gmaps"
-          ? "https://maps.google.com/…"
-          : "https://www.instagram.com/reel/…";
+    if (input) input.placeholder = "https://maps.google.com/… or Maps share link";
   }
 
   function contributeIgPin() {
     var input = $("map-ig-url");
     var raw = (input && input.value.trim()) || "";
-    var src = state.contributeSource || "instagram";
     if (!raw) {
-      showToast(
-        src === "tiktok"
-          ? "Paste a TikTok link first"
-          : src === "gmaps"
-            ? "Paste a Google Maps link first"
-            : "Paste an Instagram link first"
-      );
+      showToast("Paste a Google Maps link first");
       return;
     }
     var demo =
       D.IG_DEMO_PLACES[state.customPins.length % D.IG_DEMO_PLACES.length];
-    var titlePrefix =
-      src === "tiktok"
-        ? "From TikTok — "
-        : src === "gmaps"
-          ? "From Google Maps — "
-          : "From Instagram — ";
     var pin = Object.assign({}, demo, {
-      id: src + "-" + Date.now().toString(36),
-      source: src,
-      title: titlePrefix + demo.placeName,
+      id: "gmaps-" + Date.now().toString(36),
+      source: "gmaps",
+      title: "From Google Maps — " + demo.placeName,
       suggestedBy: "You",
       contributedByYou: true,
       sourceUrl: raw,
       story:
-        src === "gmaps"
-          ? "AI read the Maps place: " +
-            demo.address +
-            ". " +
-            (demo.story || "")
-          : demo.story,
+        "Imported from Google Maps: " +
+        demo.address +
+        ". " +
+        (demo.story || ""),
       upvotes: 1,
     });
     state.customPins.push(pin);
@@ -2139,16 +2108,87 @@
     if (input) input.value = "";
     saveDemoState();
     syncBadges();
-    pushHistory(src + " pin · " + pin.placeName);
+    pushHistory("gmaps import · " + pin.placeName);
     refreshMapPins();
     selectMapPin(pin.id, false);
-    showToast(
-      src === "tiktok"
-        ? "Simulated pin from TikTok"
-        : src === "gmaps"
-          ? "Simulated pin from Google Maps"
-          : "Simulated pin from Instagram"
-    );
+    showToast("Imported place from Google Maps (demo)");
+  }
+
+  function exportPlacesToGmaps() {
+    var count = Object.keys(state.placeStatus).length;
+    if (!count) {
+      showToast("Mark a few places first, then export");
+      return;
+    }
+    var link = "https://maps.google.com/?q=Wonderwall+SG+list+" + count;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(
+        function () {
+          showToast("Exported " + count + " places (demo link copied)");
+        },
+        function () {
+          showToast("Exported " + count + " places to Google Maps (demo)");
+        }
+      );
+    } else {
+      showToast("Exported " + count + " places to Google Maps (demo)");
+    }
+    pushHistory("gmaps export · " + count + " places");
+    saveDemoState();
+  }
+
+  function openAddPlaceSheet() {
+    state.mapMode = "mine";
+    state.addPlaceStatus = "want";
+    var nameInput = $("add-place-name");
+    var noteInput = $("add-place-note");
+    if (nameInput) nameInput.value = "";
+    if (noteInput) noteInput.value = "";
+    document.querySelectorAll("[data-add-status]").forEach(function (btn) {
+      var on = btn.getAttribute("data-add-status") === "want";
+      btn.classList.toggle("segmented__btn--active", on);
+    });
+    openSheet("add-place-sheet");
+  }
+
+  function saveAddedPlace() {
+    var nameInput = $("add-place-name");
+    var noteInput = $("add-place-note");
+    var name = (nameInput && nameInput.value.trim()) || "";
+    if (!name) {
+      showToast("Add a place name");
+      return;
+    }
+    var note = (noteInput && noteInput.value.trim()) || "";
+    var origin = D.MY_MAP_CENTER;
+    var jitter = (Math.random() - 0.5) * 0.008;
+    var pin = {
+      id: "manual-" + Date.now().toString(36),
+      filter: "heritage",
+      motif: "bus",
+      coverColor: D.COLOURS.mint,
+      placeName: name,
+      title: note || "Added on My map",
+      address: "Near " + (origin.label || "you"),
+      lat: origin.lat + jitter,
+      lng: origin.lng + jitter * 1.2,
+      source: "community",
+      suggestedBy: "You",
+      contributedByYou: true,
+      story: note || "Personal pin added from My map.",
+      upvotes: 1,
+      image: "assets/photos/photo-esplanade.jpg",
+    };
+    state.customPins.push(pin);
+    state.placeStatus[pin.id] = state.addPlaceStatus || "want";
+    state.mapSelectedPin = pin.id;
+    saveDemoState();
+    syncBadges();
+    pushHistory("Added place · " + name);
+    closeSheet("add-place-sheet");
+    refreshMapPins();
+    selectMapPin(pin.id, false);
+    showToast("Place added to My map");
   }
 
   function leaveMapTip(pinId) {
@@ -2566,11 +2606,15 @@
     var sheet = $(id);
     if (!sheet) return;
     sheet.hidden = true;
+    var influencerInfo = $("influencer-info-sheet");
+    var addPlace = $("add-place-sheet");
     if (
       $("demo-sheet").hidden &&
       $("feedback-sheet").hidden &&
       $("feedback-log-sheet").hidden &&
       $("share-sheet").hidden &&
+      (!influencerInfo || influencerInfo.hidden) &&
+      (!addPlace || addPlace.hidden) &&
       els.onboarding.hidden &&
       els.searchOverlay.hidden
     ) {
@@ -2768,6 +2812,8 @@
           openShareSheet(actionEl.getAttribute("data-story-id"));
         } else if (action === "go-together-story") {
           openGoTogetherWithStory(actionEl.getAttribute("data-story-id"));
+        } else if (action === "influencer-info") {
+          openSheet("influencer-info-sheet");
         } else if (action === "select-map-pin") {
           selectMapPin(actionEl.getAttribute("data-pin-id"), false);
         } else if (action === "leave-tip") {
@@ -2786,11 +2832,16 @@
 
     $("btn-share-shuffle").addEventListener("click", shuffleShareMessage);
     $("btn-share-copy").addEventListener("click", copyShareLink);
-    $("btn-share-native").addEventListener("click", nativeShareStory);
     var influencerShareBtn = $("btn-share-influencer");
     if (influencerShareBtn) {
       influencerShareBtn.addEventListener("click", function () {
         openGoTogetherWithStory(shareState.storyId);
+      });
+    }
+    var influencerInfoBtn = $("btn-influencer-info");
+    if (influencerInfoBtn) {
+      influencerInfoBtn.addEventListener("click", function () {
+        openSheet("influencer-info-sheet");
       });
     }
     $("share-message").addEventListener("input", function () {
@@ -2894,20 +2945,32 @@
 
     var igBtn = $("btn-map-ig-pin");
     if (igBtn) igBtn.addEventListener("click", contributeIgPin);
+    var exportGmapsBtn = $("btn-map-gmaps-export");
+    if (exportGmapsBtn) exportGmapsBtn.addEventListener("click", exportPlacesToGmaps);
     var addPinBtn = $("btn-add-pin");
     if (addPinBtn) {
       addPinBtn.addEventListener("click", function () {
-        var input = $("map-ig-url");
-        var src = state.contributeSource || "instagram";
-        if (input && !input.value.trim()) {
-          input.value =
-            src === "tiktok"
-              ? "https://www.tiktok.com/@wonderwall/video/demo"
-              : src === "gmaps"
-                ? "https://maps.google.com/?q=demo"
-                : "https://www.instagram.com/reel/demo-wonderwall/";
-        }
-        contributeIgPin();
+        openAddPlaceSheet();
+      });
+    }
+    var mapAddFab = $("btn-map-add-place");
+    if (mapAddFab) {
+      mapAddFab.addEventListener("click", openAddPlaceSheet);
+    }
+    var addPlaceSave = $("btn-add-place-save");
+    if (addPlaceSave) addPlaceSave.addEventListener("click", saveAddedPlace);
+    var addPlaceStatus = $("add-place-status");
+    if (addPlaceStatus) {
+      addPlaceStatus.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-add-status]");
+        if (!btn) return;
+        state.addPlaceStatus = btn.getAttribute("data-add-status") || "want";
+        document.querySelectorAll("[data-add-status]").forEach(function (b) {
+          b.classList.toggle(
+            "segmented__btn--active",
+            b === btn
+          );
+        });
       });
     }
 
@@ -2940,18 +3003,13 @@
       });
     }
 
-    document.querySelectorAll("[data-contribute-source]").forEach(function (btn) {
+    document.querySelectorAll("[data-gmaps-mode]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        state.contributeSource = btn.getAttribute("data-contribute-source") || "instagram";
-        document.querySelectorAll("[data-contribute-source]").forEach(function (b) {
-          var on = b === btn;
-          b.classList.toggle("contribute-tab--active", on);
-          b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        updateContributePlaceholder();
+        state.gmapsMode = btn.getAttribute("data-gmaps-mode") || "import";
+        updateGmapsPanels();
       });
     });
-    updateContributePlaceholder();
+    updateGmapsPanels();
 
     var igShare = $("btn-share-instagram");
     if (igShare) {

@@ -89,6 +89,17 @@ window.WonderwallData = (function () {
 
   const SERIES = [
     {
+      id: "sg-interesting-places",
+      title: "Singapore interesting places",
+      tension: "National Monuments hiding in plain sight — starting with a temple built without nails.",
+      motif: "shophouse",
+      coverColor: COLOURS.mint,
+      episodeCount: 1,
+      episodeIds: ["thian-hock-keng"],
+      progressByDay: { 1: 0, 7: 25, 30: 60 },
+      image: "assets/photos/thian-hock-keng-main.jpg",
+    },
+    {
       id: "marketed-vs-lived",
       title: "Marketed vs Lived-In SG",
       tension: "The postcard vs everyday life — both are true.",
@@ -130,6 +141,27 @@ window.WonderwallData = (function () {
   ];
 
   const STORIES = [
+    {
+      id: "thian-hock-keng",
+      title: "Thian Hock Keng: wishing well, zero nails",
+      seriesId: "sg-interesting-places",
+      category: "places",
+      tags: ["heritage", "life"],
+      readTime: "5 min",
+      becauseLabel: "Heritage",
+      motif: "shophouse",
+      coverColor: COLOURS.mint,
+      image: "assets/photos/thian-hock-keng-main.jpg",
+      youtubeId: "",
+      whyItMatters: "Need luck for 2027? This CBD temple has a wishing well — and a timber frame held together without a single nail.",
+      friendFrom: null,
+      goAreas: [
+        { id: "wishing-well", label: "Wishing well at the back" },
+        { id: "rooftop-dragons", label: "Swallow-tail roof dragons" },
+        { id: "amoy-mural", label: "Yip Yew Chong mural on Amoy St" },
+        { id: "telok-ayer-hop", label: "Telok Ayer monument hop" },
+      ],
+    },
     {
       id: "postcard-hdb",
       title: "Postcard vs the HDB corridor",
@@ -327,6 +359,7 @@ window.WonderwallData = (function () {
   const FEED_ORDERS = {
     "career-curious": {
       1: [
+        "thian-hock-keng",
         "postcard-hdb",
         "hawker-tuesday",
         "six-pm-bus",
@@ -344,6 +377,7 @@ window.WonderwallData = (function () {
         "tokyo-transfer",
         "berlin-midnight",
         "auntie-mrt",
+        "thian-hock-keng",
         "postcard-hdb",
         "six-pm-bus",
         "hawker-tuesday",
@@ -359,6 +393,7 @@ window.WonderwallData = (function () {
         "tokyo-transfer",
         "auntie-mrt",
         "arts-house-night",
+        "thian-hock-keng",
         "postcard-hdb",
         "six-pm-bus",
         "ndp-reunion",
@@ -371,6 +406,7 @@ window.WonderwallData = (function () {
     },
     "makan-explorer": {
       1: [
+        "thian-hock-keng",
         "hawker-tuesday",
         "fishball-queue",
         "postcard-hdb",
@@ -387,6 +423,7 @@ window.WonderwallData = (function () {
       7: [
         "fishball-queue",
         "hawker-tuesday",
+        "thian-hock-keng",
         "garden-city-walk",
         "six-pm-bus",
         "postcard-hdb",
@@ -402,6 +439,7 @@ window.WonderwallData = (function () {
         "fishball-queue",
         "hawker-tuesday",
         "auntie-mrt",
+        "thian-hock-keng",
         "six-pm-bus",
         "garden-city-walk",
         "ndp-reunion",
@@ -415,6 +453,7 @@ window.WonderwallData = (function () {
     },
     "heritage-fan": {
       1: [
+        "thian-hock-keng",
         "fort-canning-box",
         "esplanade-cenotaph",
         "postcard-hdb",
@@ -429,6 +468,7 @@ window.WonderwallData = (function () {
         "berlin-midnight",
       ],
       7: [
+        "thian-hock-keng",
         "fort-canning-box",
         "ndp-reunion",
         "esplanade-cenotaph",
@@ -444,6 +484,7 @@ window.WonderwallData = (function () {
       ],
       30: [
         "esplanade-cenotaph",
+        "thian-hock-keng",
         "fort-canning-box",
         "ndp-reunion",
         "arts-house-night",
@@ -492,6 +533,7 @@ window.WonderwallData = (function () {
 
   /** Hard-coded end-of-story next steps: 2 same-series + 1 other (best-effort for short series) */
   const NEXT_STEPS = {
+    "thian-hock-keng": ["fort-canning-box", "esplanade-cenotaph", "postcard-hdb"],
     "postcard-hdb": ["hawker-tuesday", "six-pm-bus", "tokyo-transfer"],
     "hawker-tuesday": ["postcard-hdb", "ndp-reunion", "fishball-queue"],
     "six-pm-bus": ["garden-city-walk", "postcard-hdb", "berlin-midnight"],
@@ -501,8 +543,8 @@ window.WonderwallData = (function () {
     "berlin-midnight": ["tokyo-transfer", "hawker-tuesday", "fishball-queue"],
     "auntie-mrt": ["fishball-queue", "six-pm-bus", "tokyo-transfer"],
     "fishball-queue": ["auntie-mrt", "hawker-tuesday", "berlin-midnight"],
-    "fort-canning-box": ["postcard-hdb", "garden-city-walk", "auntie-mrt"],
-    "esplanade-cenotaph": ["ndp-reunion", "six-pm-bus", "tokyo-transfer"],
+    "fort-canning-box": ["thian-hock-keng", "garden-city-walk", "auntie-mrt"],
+    "esplanade-cenotaph": ["thian-hock-keng", "ndp-reunion", "six-pm-bus"],
     "arts-house-night": ["berlin-midnight", "tokyo-transfer", "postcard-hdb"],
   };
 
@@ -529,6 +571,47 @@ window.WonderwallData = (function () {
 
   /** Episode bodies — sections: text | quote | image */
   const STORY_CONTENT = {
+    "thian-hock-keng": {
+      episode: 1,
+      youtubeId: "",
+      sections: [
+        {
+          type: "text",
+          text: "Need a little extra luck for your 2027 resolutions? Forget the vision board. Tucked near the back of Thian Hock Keng in Telok Ayer is a wishing well — ring the bell gently, make your wish, toss a coin, and hope Lady Luck clocks in for the year ahead.",
+        },
+        {
+          type: "quote",
+          text: "I struggle to assemble IKEA furniture. They built this temple without a single nail.",
+          colour: "#3DDBB0",
+        },
+        {
+          type: "image",
+          motif: "shophouse",
+          colour: "#3DDBB0",
+          caption: "Temple of Heavenly Happiness — still active in the CBD.",
+          image: "assets/photos/thian-hock-keng-supplement.jpg",
+        },
+        {
+          type: "text",
+          text: "Singapore’s oldest Hokkien temple (天福宫, Temple of Heavenly Happiness) was built from 1839–1842 at 158 Telok Ayer Street and gazetted as a National Monument in 1973. Step through the entrance and the CBD rush falls away — elaborate rooftops framed by glass towers, almost two centuries of Singapore in one glance.",
+        },
+        {
+          type: "quote",
+          text: "This street once hugged the sea. Immigrants thanked Mazu here for surviving the voyage.",
+          colour: "#FFC93C",
+        },
+        {
+          type: "text",
+          text: "Before reclamation, Telok Ayer Bay was the landing. A small prayer house to Mazu, Goddess of the Sea, grew into a full temple with craftsmen and timber from Fujian — joined by traditional joinery, not nails. The 1998–2000 restoration even earned a UNESCO Asia-Pacific honourable mention.",
+        },
+        {
+          type: "text",
+          text: "It was never only worship. The Hokkien Huay Kuan began here; newcomers found lodging, work, welfare, and later Chong Hock Girls’ School (today Chongfu Primary). Look up for swallow-tail roofs and jian nian dragons, check the emperor’s plaque (波靖南溟), then walk the Amoy Street mural — and hop to neighbouring monuments while you’re here.",
+        },
+      ],
+      goDeeper:
+        "Thian Hock Keng is free, open daily 7am–5pm (last entry 4.45pm), nearest MRT Telok Ayer. One of Singapore’s first eight National Monuments — and still an active temple, so mind the sacred spaces when you photograph.",
+    },
     "postcard-hdb": {
       episode: 1,
       youtubeId: "",
@@ -1254,7 +1337,7 @@ window.WonderwallData = (function () {
     {
       id: "map-contributor",
       title: "Link dropper",
-      desc: "Contribute a place from IG, TikTok, or Maps",
+      desc: "Import or export places with Google Maps",
       icon: "↗",
     },
     {
