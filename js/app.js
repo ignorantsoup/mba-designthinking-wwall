@@ -451,17 +451,7 @@
       '" aria-label="Save">' +
       (saved ? "Saved" : "Save") +
       "</button>" +
-      "</div>" +
-      '<div class="share-influencer-row">' +
-      '<button type="button" class="btn btn--secondary btn--block share-influencer-cta" data-action="go-together-story" data-story-id="' +
-      story.id +
-      '">Share it like I\'m an influencer</button>' +
-      '<button type="button" class="info-icon-btn" data-action="influencer-info" aria-label="What does Share it like I\'m an influencer do?" title="About this">' +
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-      '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2" />' +
-      '<path d="M12 10.5v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />' +
-      '<circle cx="12" cy="7.5" r="1.2" fill="currentColor" />' +
-      "</svg></button></div>";
+      "</div>";
   }
 
   function whatNextHtml(storyId) {
@@ -2810,10 +2800,6 @@
           showToast(state.saved[saveId] ? "Saved" : "Removed from saved");
         } else if (action === "share-story") {
           openShareSheet(actionEl.getAttribute("data-story-id"));
-        } else if (action === "go-together-story") {
-          openGoTogetherWithStory(actionEl.getAttribute("data-story-id"));
-        } else if (action === "influencer-info") {
-          openSheet("influencer-info-sheet");
         } else if (action === "select-map-pin") {
           selectMapPin(actionEl.getAttribute("data-pin-id"), false);
         } else if (action === "leave-tip") {
