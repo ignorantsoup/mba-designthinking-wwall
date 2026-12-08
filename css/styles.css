@@ -2316,7 +2316,7 @@ button {
   font-weight: 700;
 }
 
-.go-deeper {
+.key-location {
   margin: 8px 0 16px;
   border: var(--outline);
   border-radius: 18px;
@@ -2325,21 +2325,54 @@ button {
   padding: 4px 14px 14px;
 }
 
-.go-deeper summary {
+.key-location summary {
   min-height: 48px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   font-family: var(--font-heading);
   font-weight: 800;
   cursor: pointer;
   list-style: none;
 }
 
-.go-deeper summary::-webkit-details-marker {
+.key-location summary::-webkit-details-marker,
+.key-location summary::marker {
   display: none;
+  content: "";
 }
 
-.go-deeper p {
+.key-location__label {
+  flex: 1;
+  text-align: left;
+}
+
+.key-location__chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-sun);
+  color: var(--color-ink);
+  transition: transform 200ms ease;
+}
+
+.key-location[open] .key-location__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key-location__chevron {
+    transition: none;
+  }
+}
+
+.key-location p {
   margin: 0;
   font-size: var(--fs-body);
 }

@@ -428,7 +428,13 @@
       (mode === "read" ? "" : " hidden") +
       ">" +
       sectionsHtml +
-      '<details class="go-deeper"><summary>Go deeper</summary><p>' +
+      '<details class="key-location">' +
+      '<summary aria-expanded="false">' +
+      '<span class="key-location__label">Key Location Information</span>' +
+      '<span class="key-location__chevron" aria-hidden="true">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none">' +
+      '<path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</svg></span></summary><p>" +
       escapeHtml(story.goDeeper || "") +
       "</p></details>" +
       whatNextHtml(story.id) +
@@ -3071,6 +3077,17 @@
     });
     els.btnOnboardingDone.addEventListener("click", function () {
       if (state.interests.length) finishOnboarding(false);
+    });
+
+    document.body.addEventListener("toggle", function (e) {
+      var details = e.target;
+      if (!details || !details.classList || !details.classList.contains("key-location")) {
+        return;
+      }
+      var summary = details.querySelector("summary");
+      if (summary) {
+        summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+      }
     });
 
     window.addEventListener("hashchange", function () {
